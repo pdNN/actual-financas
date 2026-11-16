@@ -216,6 +216,31 @@ O bucket tem versionamento e `prevent_destroy`: `terraform destroy` não leva os
 
 ---
 
+## Serviço remoto do assistente financeiro (Cloud Run)
+
+MCP por HTTP + OAuth (login Google) para usar o assistente do celular e de qualquer provedor de IA compatível. Roda em Cloud Run com escala a zero, **fora da VM**; é descrito em `mcp-remoto.tf` e implantado por `.github/workflows/deploy-mcp.yml`. Especificação, contratos e a primeira implantação: `specs/010-acesso-remoto-mcp/` (`quickstart.md`).
+
+### Encerrar acessos (emergência)
+
+Na máquina do Pedro, autenticado pelo `gcloud` (da raiz do repositório):
+
+```bash
+yarn workspace @actual-financas/custom acessos listar
+yarn workspace @actual-financas/custom acessos encerrar "celular do Pedro"
+yarn workspace @actual-financas/custom acessos encerrar-todos
+yarn workspace @actual-financas/custom acessos pessoa-remover julia
+yarn workspace @actual-financas/custom acessos historico --dias 7
+```
+
+Sem o Mac, por qualquer navegador ou pelo app do GCP:
+
+| Quero…                                     | Faço…                                                                                                             | Vale em…        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | --------------- |
+| Bloquear **todo mundo**                    | Secret Manager ▸ `financas-mcp-pessoas` ▸ nova versão com `{}`                                                    | ≤ 1 min         |
+| Bloquear **uma pessoa**                    | Mesma tela, nova versão sem a chave dela                                                                          | ≤ 1 min         |
+| Invalidar **tudo**, até tokens já emitidos | Secret Manager ▸ `financas-mcp-segredo` ▸ nova versão (≥ 32 bytes em base64) e desativar a anterior; nova revisão | Na nova revisão |
+| Desligar o serviço                         | Cloud Run ▸ `financas-mcp` ▸ remover `allUsers` do invoker                                                        | Imediato        |
+
 ## Terceiros que recebem dados
 
 Exigência do princípio VIII da constituição: todo terceiro em uso está declarado aqui, para que o Pedro e a Julia saibam para onde os dados vão. Ao incluir um terceiro novo, declare-o neste quadro **antes** de ele receber qualquer dado.

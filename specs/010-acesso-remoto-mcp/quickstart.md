@@ -112,15 +112,15 @@ Marque cada item com a evidência (saída ou captura **sem dados financeiros**).
 
 ## Parte D — Operação
 
-| Tarefa                              | Como                                                                                                                                         |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ver acessos / histórico             | `acessos listar`, `acessos historico --dias 7` (`contracts/cli-acessos.md`)                                                                  |
-| Aparelho perdido                    | `acessos encerrar "<rótulo>"` (ou `encerrar-todos`); sem Mac, ver "Emergência" em `cli-acessos.md`                                           |
-| Renovar o token do Actual           | Gere outro token (passo da `005`), `gcloud secrets versions add financas-mcp-actual-token`, novo deploy/revisão. Ninguém precisa reautorizar |
-| Rotacionar o segredo mestre         | Nova versão de `financas-mcp-segredo` + nova revisão. **Invalida todos os acessos**: cada aparelho reautoriza (1 login)                      |
-| Acrescentar um provedor de IA       | Linha nova em `REDIRECTS_PERMITIDOS` (Terraform) e `apply`. Sem mudança de código                                                            |
-| Trocar a URL (ex.: domínio próprio) | Muda `URL_PUBLICA`, o redirect do Google e o conector em cada aparelho; todos reautorizam                                                    |
-| Atualizar o serviço                 | PR ▸ merge ▸ `deploy-mcp.yml`. Rollback: Cloud Run ▸ revisões ▸ enviar tráfego à anterior                                                    |
+| Tarefa                              | Como                                                                                                                                                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ver acessos / histórico             | `acessos listar`, `acessos historico --dias 7` (`contracts/cli-acessos.md`)                                                                                                                                   |
+| Aparelho perdido                    | `yarn workspace @actual-financas/custom acessos encerrar "<rótulo>"` (ou `encerrar-todos`); sem Mac, tabela "Encerrar acessos (emergência)" em `infra/README.md` e "Emergência" em `contracts/cli-acessos.md` |
+| Renovar o token do Actual           | Gere outro token (passo da `005`), `gcloud secrets versions add financas-mcp-actual-token`, novo deploy/revisão. Ninguém precisa reautorizar                                                                  |
+| Rotacionar o segredo mestre         | Nova versão de `financas-mcp-segredo` + nova revisão. **Invalida todos os acessos**: cada aparelho reautoriza (1 login)                                                                                       |
+| Acrescentar um provedor de IA       | Linha nova em `REDIRECTS_PERMITIDOS` (Terraform) e `apply`. Sem mudança de código                                                                                                                             |
+| Trocar a URL (ex.: domínio próprio) | Muda `URL_PUBLICA`, o redirect do Google e o conector em cada aparelho; todos reautorizam                                                                                                                     |
+| Atualizar o serviço                 | PR ▸ merge ▸ `deploy-mcp.yml`. Rollback: Cloud Run ▸ revisões ▸ enviar tráfego à anterior                                                                                                                     |
 
 ## Parte E — Solução de problemas
 

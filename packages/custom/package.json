@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "test": "vitest --run",
-    "typecheck": "tsgo -b"
+    "typecheck": "tsgo -b",
+    "acessos": "node mcp-financeiro/bin/acessos.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.1",

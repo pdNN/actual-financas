@@ -126,16 +126,16 @@ Fase 1 Setup ─▶ Fase 2 Fundação ─▶ Fase 3 US1 (consulta remota) ─▶
 
 ### Testes da História 2 (escrever primeiro; devem falhar)
 
-- [ ] T055 [P] [US2] Teste das regras e da saída do CLI (`listar`, `encerrar <id|rótulo>` com ambiguidade ⇒ nada acontece e lista candidatos, `encerrar-todos` com confirmação, `pessoa-remover`, códigos de saída, nenhuma impressão de e-mail/token/hash), em `packages/custom/mcp-financeiro/src/remoto/acessos-cli.test.ts` _(RF-014..018)_
-- [ ] T056 [P] [US2] Teste ponta a ponta de revogação: encerrar um ⇒ próximo pedido `401` dentro do cache de 30 s e os demais seguem; `encerrar-todos` invalida até tokens já emitidos; pessoa removida do secret ⇒ acessos dela caem; expiração por inatividade ⇒ reautorizar sem recadastrar o conector; reuso de refresh ⇒ acesso encerrado, em `packages/custom/mcp-financeiro/src/remoto/revogacao.e2e.test.ts` _(RF-015..017, CS-005, CS-006)_
-- [ ] T057 [P] [US2] Teste do leitor de histórico (filtra eventos de auditoria do serviço, formata `data · evento · rótulo · ferramenta · resultado`, ignora linhas fora do contrato), em `packages/custom/mcp-financeiro/src/remoto/historico.test.ts` _(RF-014, RF-020)_
+- [x] T055 [P] [US2] Teste das regras e da saída do CLI (`listar`, `encerrar <id|rótulo>` com ambiguidade ⇒ nada acontece e lista candidatos, `encerrar-todos` com confirmação, `pessoa-remover`, códigos de saída, nenhuma impressão de e-mail/token/hash), em `packages/custom/mcp-financeiro/src/remoto/acessos-cli.test.ts` _(RF-014..018)_
+- [x] T056 [P] [US2] Teste ponta a ponta de revogação: encerrar um ⇒ próximo pedido `401` dentro do cache de 30 s e os demais seguem; `encerrar-todos` invalida até tokens já emitidos; pessoa removida do secret ⇒ acessos dela caem; expiração por inatividade ⇒ reautorizar sem recadastrar o conector; reuso de refresh ⇒ acesso encerrado, em `packages/custom/mcp-financeiro/src/remoto/revogacao.e2e.test.ts` _(RF-015..017, CS-005, CS-006)_
+- [x] T057 [P] [US2] Teste do leitor de histórico (filtra eventos de auditoria do serviço, formata `data · evento · rótulo · ferramenta · resultado`, ignora linhas fora do contrato), em `packages/custom/mcp-financeiro/src/remoto/historico.test.ts` _(RF-014, RF-020)_
 
 ### Implementação da História 2
 
-- [ ] T058 [US2] Implementar as operações do CLI sobre `acessos`/`estado-store` (listar, encerrar, encerrar-todos, pessoa-remover) e a formatação, em `packages/custom/mcp-financeiro/src/remoto/acessos-cli.ts` _(RF-014..017)_
-- [ ] T059 [P] [US2] Implementar o leitor de histórico (Cloud Logging via `gcloud`) em `packages/custom/mcp-financeiro/src/remoto/historico.ts` _(RF-020)_
-- [ ] T060 [US2] Criar o executável do CLI (argumentos, token do `gcloud`, saída, códigos) e registrar o script `acessos` em `packages/custom/mcp-financeiro/bin/acessos.mjs` e `packages/custom/package.json` _(RF-016, RF-018)_
-- [ ] T061 [P] [US2] Documentar o runbook de emergência (encerrar tudo sem Mac pelo console, trocar o segredo mestre, desligar o acesso público) em `specs/010-acesso-remoto-mcp/quickstart.md` (Parte D) e no resumo operacional de `infra/README.md` _(RF-016)_
+- [x] T058 [US2] Implementar as operações do CLI sobre `acessos`/`estado-store` (listar, encerrar, encerrar-todos, pessoa-remover) e a formatação, em `packages/custom/mcp-financeiro/src/remoto/acessos-cli.ts` _(RF-014..017)_
+- [x] T059 [P] [US2] Implementar o leitor de histórico (Cloud Logging via `gcloud`) em `packages/custom/mcp-financeiro/src/remoto/historico.ts` _(RF-020)_
+- [x] T060 [US2] Criar o executável do CLI (argumentos, token do `gcloud`, saída, códigos) e registrar o script `acessos` em `packages/custom/mcp-financeiro/bin/acessos.mjs` e `packages/custom/package.json` _(RF-016, RF-018)_
+- [x] T061 [P] [US2] Documentar o runbook de emergência (encerrar tudo sem Mac pelo console, trocar o segredo mestre, desligar o acesso público) em `specs/010-acesso-remoto-mcp/quickstart.md` (Parte D) e no resumo operacional de `infra/README.md` _(RF-016)_
 - [ ] T062 [US2] [MANUAL] Rodar C4, C5, C6 e C7 do `quickstart.md` no serviço real e registrar a evidência; só então marcar a feature como **liberada para uso real** _(CS-005, CS-006)_
 
 **Checkpoint**: Histórias 1 e 2 funcionais — **ponto de liberação para uso real da consulta remota**.
