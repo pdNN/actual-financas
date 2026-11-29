@@ -149,12 +149,12 @@ Fase 1 Setup ─▶ Fase 2 Fundação ─▶ Fase 3 US1 (consulta remota) ─▶
 
 ### Testes da História 3 (escrever primeiro; devem falhar)
 
-- [ ] T063 [P] [US3] Teste ponta a ponta com duas pessoas autorizadas: dois acessos independentes, encerrar um não derruba o outro, o histórico distingue os dois pelo rótulo, e um terceiro e-mail é recusado, em `packages/custom/mcp-financeiro/src/remoto/duas-pessoas.e2e.test.ts` _(RF-027)_
+- [x] T063 [P] [US3] Teste ponta a ponta com duas pessoas autorizadas: dois acessos independentes, encerrar um não derruba o outro, o histórico distingue os dois pelo rótulo, e um terceiro e-mail é recusado, em `packages/custom/mcp-financeiro/src/remoto/duas-pessoas.e2e.test.ts` _(RF-027)_
 
 ### Implementação da História 3
 
 - [ ] T064 [US3] [MANUAL] Incluir o e-mail da Julia em `financas-mcp-pessoas` e como usuária de teste do cliente Google; ela conecta (quickstart B2); registrar o resultado em `specs/010-acesso-remoto-mcp/quickstart.md` _(RF-027)_
-- [ ] T065 [US3] Ajustar a mensagem de "conta sem acesso" e o texto do consentimento se a Julia revelar confusão de uso (sem expor a lista), em `packages/custom/mcp-financeiro/src/remoto/paginas.ts` e `paginas.test.ts` _(RF-027)_
+- [x] T065 [US3] Ajustar a mensagem de "conta sem acesso" e o texto do consentimento se a Julia revelar confusão de uso (sem expor a lista), em `packages/custom/mcp-financeiro/src/remoto/paginas.ts` e `paginas.test.ts` _(RF-027)_
 
 **Checkpoint**: Histórias 1, 2 e 3 funcionais.
 

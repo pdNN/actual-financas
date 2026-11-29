@@ -258,7 +258,7 @@ export function criarApp(deps: AppDeps): Express {
         r.motivo === 'pessoa-nao-autorizada' ? 403 : 400,
         paginaErro(
           r.motivo === 'pessoa-nao-autorizada'
-            ? 'Esta conta não tem acesso.'
+            ? 'Esta conta não tem acesso. Entre com a conta que você usa no Actual; se acha que deveria ter acesso, fale com o Pedro.'
             : 'Não foi possível concluir o login. Tente de novo pelo conector.',
         ),
       );
@@ -277,7 +277,7 @@ export function criarApp(deps: AppDeps): Express {
         nomeCliente: r.pedido.clientNome,
         hostRetorno: retorno.host,
         origemRetorno: retorno.origin,
-        rotuloSugerido: `celular de ${r.pessoa}`,
+        rotuloSugerido: `celular de ${r.pessoa.charAt(0).toUpperCase()}${r.pessoa.slice(1)}`,
         csrf,
         sessao,
       }),
