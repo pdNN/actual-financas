@@ -284,7 +284,7 @@ resource "google_cloud_run_v2_service" "mcp" {
   }
 
   template {
-    service_account                  = google_service_account.mcp_runtime.email
+    service_account = google_service_account.mcp_runtime.email
     # 012: sync de bancos dentro da req do Scheduler pode passar de 60 s.
     timeout                          = "300s"
     max_instance_request_concurrency = 8
