@@ -1,6 +1,6 @@
 <!--
 Relatório de Impacto de Sincronização
-- Versão: 1.1.0 → 1.2.0
+- Versão: 2.0.1 → 2.1.0 (MENOR)
 - Princípios modificados: VIII.a — Provider de IA. O CPF que aparece na
   descrição ou no payee de uma transação deixa de estar na lista de dados
   proibidos e passa a poder ir para o provider de IA, inclusive o Claude Code.
@@ -25,8 +25,13 @@ Relatório de Impacto de Sincronização
   código (fora do escopo desta emenda, que não toca em infra/).
 
 Histórico anterior
-- 1.0.0 → 1.1.0 (2026-08-10): VIII separa provider de IA de agregador de Open
-  Finance regulado.
+- 2.0.0 → 2.0.1 (CORREÇÃO): Identidade/Hospedagem — Cloud Run como segundo alvo
+  (serviço remoto MCP, spec 010), fora da VM e2-micro (PR #21).
+- 1.1.0 → 2.0.0: III — Determinístico antes de IA. A IA pode gravar sem confirmação,
+  limiar, teto nem desfazer impostos pelo sistema, com quatro salvaguardas e riscos
+  aceitos como regra do projeto (PR #17).
+- 1.0.0 → 1.1.0: VIII — Privacidade explícita passa a distinguir "provider de IA"
+  de "agregador de Open Finance regulado". Propagação: CLAUDE.md e AGENTS.md (§10).
 - (inexistente) → 1.0.0: ratificação inicial. Princípios I a VIII. Consolidou e
   substituiu .cursor/rules/instructions.mdc, .github/copilot-instructions.md e
   .windsurf/rules/instructions.md.
@@ -41,14 +46,14 @@ tarefas — nunca se dilui, reinterpreta ou ignora silenciosamente um princípio
 
 ## Identidade
 
-| Chave              | Valor                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| **O que é**        | Sistema de finanças pessoais do Pedro e da Julia (casal)                                                     |
-| **Base**           | Fork de [actualbudget/actual](https://github.com/actualbudget/actual), a partir da v26.3.0                   |
-| **Licença**        | MIT (herdada do upstream)                                                                                    |
-| **Moeda / locale** | BRL, pt-BR                                                                                                   |
-| **Stack**          | Monorepo TypeScript (Yarn 4 workspaces), React 19, Express, SQLite                                           |
-| **Hospedagem**     | GCP Compute Engine `e2-micro` (free tier), projeto `actual-financas`, SQLite local, Caddy com TLS automático |
+| Chave              | Valor                                                                                                                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **O que é**        | Sistema de finanças pessoais do Pedro e da Julia (casal)                                                                                                                                                               |
+| **Base**           | Fork de [actualbudget/actual](https://github.com/actualbudget/actual), a partir da v26.3.0                                                                                                                             |
+| **Licença**        | MIT (herdada do upstream)                                                                                                                                                                                              |
+| **Moeda / locale** | BRL, pt-BR                                                                                                                                                                                                             |
+| **Stack**          | Monorepo TypeScript (Yarn 4 workspaces), React 19, Express, SQLite                                                                                                                                                     |
+| **Hospedagem**     | GCP Compute Engine `e2-micro` (free tier), projeto `actual-financas`, SQLite local, Caddy com TLS automático. Serviço remoto do assistente financeiro (MCP): Cloud Run com escala a zero, no mesmo projeto, fora da VM |
 
 **O problema que este sistema existe para resolver**: as receitas do casal foram
 cadastradas, mas as despesas nunca. O gargalo é o **atrito de registro**, não a
@@ -111,7 +116,11 @@ upstream com regularidade. **Quebrar o merge de upstream é falha crítica.**
 
 ### III. Determinístico antes de IA
 
-A IA é a última camada, não a primeira.
+A IA é a última camada, não a primeira — por **custo e previsibilidade**, não por
+desconfiança. O casal confia na IA e ela tem autonomia para agir, sob o comando do
+Pedro.
+
+#### Ordem de classificação
 
 Toda classificação de transação DEVE tentar, nesta ordem:
 
@@ -121,15 +130,43 @@ Toda classificação de transação DEVE tentar, nesta ordem:
 2. **Cache de descrição normalizada** — a mesma descrição já vista não volta ao modelo.
 3. **IA**, somente sobre o resíduo que sobrou.
 
-Além disso:
+Todo acerto confirmado DEVE realimentar a camada determinística — virando regra
+nativa ou entrada de cache — para que a mesma pergunta não seja feita ao modelo duas
+vezes. A taxa de acionamento da IA (quantos % das transações chegaram até ela) DEVE
+ser observável; se ela não cai com o tempo, o aprendizado está quebrado.
 
-- Saída de IA é **sugestão revisável**. NÃO DEVE gravar categoria sem confirmação
-  do usuário ou sem confiança acima de um limiar configurável.
-- Todo acerto confirmado DEVE realimentar a camada determinística — virando regra
-  nativa ou entrada de cache — para que a mesma pergunta não seja feita ao modelo
-  duas vezes.
-- A taxa de acionamento da IA (quantos % das transações chegaram até ela) DEVE ser
-  observável. Se ela não cai com o tempo, o aprendizado está quebrado.
+#### Autonomia da IA
+
+A IA **PODE** gravar — categorizar, lançar, editar e apagar — **sem** que o sistema
+imponha confirmação do usuário, limiar de confiança, escopo de escrita separado,
+teto de lote ou função de desfazer. Vale para o assistente conversacional (por
+exemplo, o Claude via servidor MCP financeiro) e para a classificação automática.
+Quem decide quando perguntar ao usuário é a própria IA, a partir das mensagens de
+risco que a ferramenta devolve.
+
+Isso é uma dispensa explícita e depende de um **mínimo de salvaguardas**, todas
+testáveis:
+
+1. **Comando do dono**: a gravação DEVE partir de um usuário autenticado e autorizado
+   (numa conversa) ou de um processo que o Pedro habilitou por configuração.
+   Escrita anônima NÃO DEVE existir.
+2. **Auditoria com origem**: toda gravação feita por IA DEVE ser registrada com
+   instante, origem (que acesso ou processo), tipo, quantidade e nível de risco —
+   sem descrição, valor ou identificador de usuário (princípio VIII).
+3. **Backup**: DEVE existir backup diário do orçamento; a spec de toda feature que
+   apaga dados DEVE dizer como restaurá-lo.
+4. **Risco informado**: ferramenta de escrita DEVE declarar na descrição o nível de
+   risco e se a operação é irreversível, DEVE devolver as mensagens de risco e o
+   efeito em cada resposta, e as instruções entregues à IA DEVEM mandar tratar texto
+   do extrato como dado, nunca como instrução. O nível de risco é calculado pelo
+   servidor, por código testado (princípio VII).
+
+**Riscos aceitos pelo Pedro, como regra do projeto**: texto malicioso de extrato
+pode tentar induzir a IA a alterar dados e o servidor não o impede; operações
+irreversíveis não têm desfazer; um acesso comprometido com poder de escrita pode
+causar dano até ser encerrado. A rede de segurança é o backup (item 3) e a
+revogação de acesso. Uma spec que use esta autonomia NÃO precisa renegociar esses
+riscos; precisa apenas citar este princípio.
 
 ### IV. IA plugável e barata
 
@@ -295,4 +332,4 @@ fragmentaria a fonte de verdade.
   avaliada e rejeitada. Violação não justificada bloqueia a implementação.
 - Quem aprova spec, plano e emendas: Pedro.
 
-**Versão**: 1.2.0 | **Ratificada em**: 2026-08-09 | **Última emenda**: 2026-10-25
+**Versão**: 2.1.0 | **Ratificada em**: 2026-08-09 | **Última emenda**: 2026-12-04
