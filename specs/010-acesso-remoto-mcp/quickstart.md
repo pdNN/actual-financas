@@ -133,3 +133,9 @@ Marque cada item com a evidência (saída ou captura **sem dados financeiros**).
 | Conector pede para reconectar                         | Acesso expirou (30 dias sem uso) ou foi encerrado                                                                    | Reconectar (um login). `acessos listar` mostra o estado                                                                       |
 | Primeira pergunta demora ou dá "orçamento carregando" | Partida a frio                                                                                                       | Repetir em instantes; se recorrente, medir (C11) e reavaliar `min-instances`                                                  |
 | Tudo falha com "perdeu o acesso ao Actual"            | Token do Actual inválido/rotacionado                                                                                 | Renovar o token (Parte D)                                                                                                     |
+
+## Verificações locais feitas (2026-12-04)
+
+- `docker build` da imagem do serviço: ok (660 MB); o contêiner sobe, responde `/saude`, `/mcp` sem token (401) e a descoberta.
+- `terraform fmt -check -recursive` e `terraform validate` (1.9.8, sem backend remoto): ok.
+- Falta: o primeiro `deploy-mcp.yml` em amd64 e o `terraform apply` de verdade (T052).
