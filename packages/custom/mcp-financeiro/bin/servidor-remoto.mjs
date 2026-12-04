@@ -4,6 +4,7 @@
 
 import { readFile } from 'node:fs/promises';
 
+import { garantirDiretorioDeDados } from '../src/diretorio-dados.ts';
 import { tokenDoMetadata } from '../src/remoto/estado-gcs.ts';
 import { montarServicoRemoto } from '../src/remoto/servico.ts';
 import { openBudget } from '../src/source.ts';
@@ -12,13 +13,15 @@ const arquivoPessoas = process.env.ARQUIVO_PESSOAS ?? '/segredos/pessoas.json';
 
 const { app } = montarServicoRemoto({
   env: process.env,
-  abrirOrcamento: actual =>
+  abrirOrcamento: async actual =>
     openBudget({
       url: actual.serverUrl,
       token: actual.sessionToken,
       syncId: actual.syncId,
       budgetPassword: actual.budgetPassword,
-      dataDir: process.env.FINANCAS_DATA_DIR ?? '/tmp/financas-data',
+      dataDir: await garantirDiretorioDeDados(
+        process.env.FINANCAS_DATA_DIR ?? '/tmp/financas-data',
+      ),
     }),
   lerPessoas: () => readFile(arquivoPessoas, 'utf8').catch(() => undefined),
   obterTokenGcs: () => tokenDoMetadata(),
