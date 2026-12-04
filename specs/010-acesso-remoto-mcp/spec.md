@@ -2,7 +2,7 @@
 
 **Branch**: `010-acesso-remoto-mcp`
 **Criada em**: 2026-10-25
-**Status**: Rascunho — escopo ampliado com **escrita** em 2026-10-25; a fase de escrita depende do **merge da emenda 2.0.0 ao princípio III** (PR #17, já simplificada). Leitura e acesso remoto (histórias 1–3) não dependem dela
+**Status**: Implementada no código (histórias 1 a 4; PR #15). Emenda 2.0.0 ao princípio III mergeada (PR #17). Faltam só os passos manuais: implantar, conectar os aparelhos e rodar a bateria do `quickstart.md` (T052–T054, T062, T064, T089, T094)
 **Entrada**: Descrição do usuário (ampliada duas vezes em 2026-10-25 — ver _Clarificações_): "Quero usar o assistente financeiro (a ponte MCP somente leitura da spec 005) também do celular, configurando um conector no Claude (claude.ai e app), com credenciais fáceis." Ampliação posterior: "quero que o MCP também possa escrever, para eu poder categorizar as coisas pelo Claude e etc."
 
 ---

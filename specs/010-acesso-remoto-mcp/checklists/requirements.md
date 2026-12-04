@@ -29,7 +29,7 @@
 
 ## Conformidade com a Constituição
 
-- [x] A feature respeita os princípios de .specify/memory/constitution.md _(com a emenda 2.0.0 ao III, PR #17 — reconferir após o merge)_
+- [x] A feature respeita os princípios de .specify/memory/constitution.md _(emenda 2.0.0 ao III mergeada — PR #17; reconferido em 2026-12-04)_
 - [x] Violações necessárias estão sinalizadas para justificar no plano
 
 ## Notas da validação
@@ -51,3 +51,4 @@
 - **Itens que o plano precisa tratar**: impacto de memória/disco na VM (V), terceiro
   novo em `infra/README.md` (VIII), código só em diretório custom (II), bateria de
   autorização como teste automatizado (VII).
+- **Estado em 2026-12-04**: histórias 1–4 implementadas e cobertas por testes automáticos (449 no pacote `custom`); o que resta é verificação manual no serviço real (`quickstart.md`), que depende de implantar e conectar aparelhos.
