@@ -19,7 +19,7 @@ import { registrarFerramentasEscrita } from './escrita/ferramentas.ts';
 import type { ConfigEscrita } from './escrita/ferramentas.ts';
 import { maskDeep, maskPii } from './mask-pii.ts';
 import { INSTRUCTIONS } from './protocol.ts';
-import type { BudgetSource } from './source.ts';
+import type { BudgetSource, InfoSincronizacaoBancos } from './source.ts';
 
 const MONEY_KEYS = new Set([
   'spent',
@@ -80,7 +80,58 @@ export type OpcoesServidor = {
   escrita?: ConfigEscrita;
   /** Telemetria: recebe o erro bruto de uma consulta que falhou (o usuário só vê a mensagem genérica). */
   aoFalhar?: (erro: unknown) => void;
+  /** Horas sem sucesso antes do aviso de defasagem (012). Padrão: 12. */
+  alertaAtualidadeHoras?: number;
+  /** Relógio injetável (testes). */
+  agora?: () => number;
 };
+
+export type CamposAtualidadeBancos = {
+  sincronizado_bancos_em: string | null;
+  sincronizado_bancos_idade_min?: number;
+  sincronizado_bancos_resultado: 'ok' | 'erro' | 'desconhecido';
+  aviso_atualidade?: string;
+};
+
+/** Monta os campos de atualidade dos bancos (012). Puro — sem I/O. */
+export function camposAtualidadeBancos(
+  info: InfoSincronizacaoBancos | null | undefined,
+  opcoes: { alertaHoras: number; agora: number },
+): CamposAtualidadeBancos {
+  if (!info || info.resultadoUltima === null) {
+    return {
+      sincronizado_bancos_em: null,
+      sincronizado_bancos_resultado: 'desconhecido',
+      aviso_atualidade:
+        'Não sei há quanto tempo os dados dos bancos foram atualizados.',
+    };
+  }
+  const em = info.ultimoSucessoEm;
+  const idadeMin =
+    em !== null
+      ? Math.max(0, Math.floor((opcoes.agora - Date.parse(em)) / 60_000))
+      : undefined;
+  const resultado: 'ok' | 'erro' =
+    info.resultadoUltima === 'erro' ? 'erro' : 'ok';
+  let aviso: string | undefined;
+  if (resultado === 'erro') {
+    aviso =
+      'A última tentativa de sincronizar com os bancos falhou; os dados podem estar desatualizados.';
+  } else if (idadeMin !== undefined && idadeMin > opcoes.alertaHoras * 60) {
+    aviso = 'Os dados dos bancos têm mais de 12 horas.';
+    if (opcoes.alertaHoras !== 12) {
+      aviso = `Os dados dos bancos têm mais de ${opcoes.alertaHoras} horas.`;
+    }
+  }
+  return {
+    sincronizado_bancos_em: em,
+    ...(idadeMin !== undefined
+      ? { sincronizado_bancos_idade_min: idadeMin }
+      : {}),
+    sincronizado_bancos_resultado: resultado,
+    ...(aviso ? { aviso_atualidade: aviso } : {}),
+  };
+}
 
 export function createFinancasServer(
   source: BudgetSource,
@@ -92,17 +143,43 @@ export function createFinancasServer(
     { instructions: INSTRUCTIONS },
   );
 
+  const alertaHoras = opcoes.alertaAtualidadeHoras ?? 12;
+  const agora = opcoes.agora ?? (() => Date.now());
+
   const respond = async (run: () => Promise<unknown>) => {
     try {
       const resultado = addBrl(await run());
       const atualizadoEm = source.atualizadoEm?.() ?? null;
-      const comAtualidade =
-        atualizadoEm !== null &&
+      let comAtualidade: unknown = resultado;
+      if (
         typeof resultado === 'object' &&
         resultado !== null &&
         !Array.isArray(resultado)
-          ? { ...resultado, atualizado_em: atualizadoEm }
-          : resultado;
+      ) {
+        const base: Record<string, unknown> = {
+          ...(resultado as Record<string, unknown>),
+        };
+        if (atualizadoEm !== null) {
+          base.atualizado_em = atualizadoEm;
+        }
+        // Spec 012: campos de atualidade dos bancos — só quando a fonte expõe.
+        if (source.sincronizacaoBancos) {
+          let info: InfoSincronizacaoBancos | null = null;
+          try {
+            info = source.sincronizacaoBancos();
+          } catch {
+            info = null;
+          }
+          Object.assign(
+            base,
+            camposAtualidadeBancos(info, {
+              alertaHoras,
+              agora: agora(),
+            }),
+          );
+        }
+        comAtualidade = base;
+      }
       const data = maskDeep(comAtualidade);
       return {
         content: [{ type: 'text' as const, text: JSON.stringify(data) }],

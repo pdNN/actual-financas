@@ -103,6 +103,7 @@ export function envolverComRefresh(
     },
     close: () => interna.close(),
     atualizadoEm: () => new Date(ultimaSync).toISOString(),
+    sincronizacaoBancos: () => interna.sincronizacaoBancos?.() ?? null,
   };
 }
 
@@ -141,5 +142,6 @@ export function fonteDeAberturaAssincrona(
       }
     },
     atualizadoEm: () => aberta?.atualizadoEm?.() ?? null,
+    sincronizacaoBancos: () => aberta?.sincronizacaoBancos?.() ?? null,
   };
 }

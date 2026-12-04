@@ -17,7 +17,9 @@ describe('abrirComRetentativas', () => {
   it('espera 5/10/20/40/60/60 s entre falhas (relógio falso) e para ao ter sucesso', async () => {
     vi.useFakeTimers();
     const abrir = vi
-      .fn<[], Promise<string>>()
+      .fn(async (): Promise<string> => {
+        throw new Error('unused');
+      })
       .mockRejectedValueOnce(new Error('e1'))
       .mockRejectedValueOnce(new Error('e2'))
       .mockRejectedValueOnce(new Error('e3'))
@@ -63,7 +65,9 @@ describe('abrirComRetentativas', () => {
   it('nunca rejeita a promessa; expõe o último erro via getter', async () => {
     vi.useFakeTimers();
     const abrir = vi
-      .fn<[], Promise<string>>()
+      .fn(async (): Promise<string> => {
+        throw new Error('unused');
+      })
       .mockRejectedValueOnce(new Error('primeiro'))
       .mockRejectedValueOnce(new Error('segundo'))
       .mockResolvedValueOnce('fonte');

@@ -31,6 +31,13 @@ export type FasesAberturaMs = {
   total: number;
 };
 
+/** Estado da última sincronização com bancos (spec 012), lido sem I/O bloqueante. */
+export type InfoSincronizacaoBancos = {
+  ultimoSucessoEm: string | null;
+  /** Resultado da última tentativa; ausente = nunca houve registro. */
+  resultadoUltima: 'ok' | 'erro' | null;
+};
+
 export type BudgetSource = {
   loadTransactions(range: { start: string; end: string }): Promise<TxRow[]>;
   listAccounts(): Promise<AccountItem[]>;
@@ -38,6 +45,8 @@ export type BudgetSource = {
   close(): Promise<void>;
   /** Instante (ISO) da última sincronização, quando a fonte sabe (caminho remoto). */
   atualizadoEm?(): string | null;
+  /** Spec 012: última sincronização com bancos (cache; nunca espera o sincronizador). */
+  sincronizacaoBancos?(): InfoSincronizacaoBancos | null;
 };
 
 export type SourceConfig = {

@@ -18,6 +18,8 @@ import { criarClientsStore } from './client-id.ts';
 import type { Config } from './config.ts';
 import type { GerenciadorEstado } from './estado-store.ts';
 import { COOKIE_LOGIN, criarIdentidade } from './google-identity.ts';
+import { montarRotaInterno } from './interno.ts';
+import type { InternoDeps } from './interno.ts';
 import { criarLimitador } from './limites.ts';
 import { criarMcpRouter, ipDe } from './mcp-http.ts';
 import { criarProvedor } from './oauth-provider.ts';
@@ -44,6 +46,8 @@ export type AppDeps = {
    * sonda `/pronto` (spec 012). Se ausente, `/pronto` responde 200 na hora.
    */
   abertura?: Promise<unknown>;
+  /** Rota interna do agendador (012). Ausente = só 404 no catch-all. */
+  interno?: InternoDeps;
 };
 
 function cookieDe(req: Request, nome: string): string | undefined {
@@ -334,6 +338,11 @@ export function criarApp(deps: AppDeps): Express {
       res.redirect(r.redirectUrl);
     },
   );
+
+  // --- Interno (agendador, 012) — antes do MCP e do 404 ----------------------
+  if (deps.interno) {
+    montarRotaInterno(app, deps.interno);
+  }
 
   // --- MCP ------------------------------------------------------------------
   app.use(

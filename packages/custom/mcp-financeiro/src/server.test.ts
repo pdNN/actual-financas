@@ -247,6 +247,79 @@ describe('createFinancasServer — instruções e atualidade (spec 010)', () => 
     expect(data).not.toHaveProperty('atualizado_em');
   });
 
+  it('acrescenta campos de atualidade dos bancos (012)', async () => {
+    const agora = Date.parse('2026-12-04T18:00:00Z');
+    const client = await conectarCom(
+      {
+        ...source,
+        sincronizacaoBancos: () => ({
+          ultimoSucessoEm: '2026-12-04T15:00:00.000Z',
+          resultadoUltima: 'ok',
+        }),
+      },
+      { agora: () => agora },
+    );
+    const data = JSON.parse(await call(client, 'contas', {}));
+    expect(data.sincronizado_bancos_em).toBe('2026-12-04T15:00:00.000Z');
+    expect(data.sincronizado_bancos_idade_min).toBe(180);
+    expect(data.sincronizado_bancos_resultado).toBe('ok');
+    expect(data).not.toHaveProperty('aviso_atualidade');
+  });
+
+  it('desconhecido sem registro; aviso se última falhou ou idade > 12 h', async () => {
+    const agora = Date.parse('2026-12-04T18:00:00Z');
+    const desconhecido = await conectarCom(
+      { ...source, sincronizacaoBancos: () => null },
+      { agora: () => agora },
+    );
+    const d = JSON.parse(await call(desconhecido, 'contas', {}));
+    expect(d.sincronizado_bancos_resultado).toBe('desconhecido');
+    expect(d.sincronizado_bancos_em).toBeNull();
+    expect(d.aviso_atualidade).toMatch(/Não sei/);
+
+    const falhou = await conectarCom(
+      {
+        ...source,
+        sincronizacaoBancos: () => ({
+          ultimoSucessoEm: '2026-12-03T12:00:00.000Z',
+          resultadoUltima: 'erro',
+        }),
+      },
+      { agora: () => agora },
+    );
+    const f = JSON.parse(await call(falhou, 'contas', {}));
+    expect(f.sincronizado_bancos_resultado).toBe('erro');
+    expect(f.aviso_atualidade).toMatch(/falhou/);
+
+    const velho = await conectarCom(
+      {
+        ...source,
+        sincronizacaoBancos: () => ({
+          ultimoSucessoEm: '2026-12-03T18:00:00.000Z',
+          resultadoUltima: 'ok',
+        }),
+      },
+      { agora: () => agora, alertaAtualidadeHoras: 12 },
+    );
+    const v = JSON.parse(await call(velho, 'contas', {}));
+    expect(v.sincronizado_bancos_idade_min).toBe(24 * 60);
+    expect(v.aviso_atualidade).toMatch(/mais de 12 horas/);
+  });
+
+  it('consulta não espera o sincronizador; falha de leitura ⇒ desconhecido', async () => {
+    let chamou = false;
+    const client = await conectarCom({
+      ...source,
+      sincronizacaoBancos: () => {
+        chamou = true;
+        throw new Error('estado ilegível');
+      },
+    });
+    const data = JSON.parse(await call(client, 'contas', {}));
+    expect(chamou).toBe(true);
+    expect(data.sincronizado_bancos_resultado).toBe('desconhecido');
+  });
+
   it('no ambiente remoto o erro do Actual não menciona Chaveiro', async () => {
     const quebrada: BudgetSource = {
       ...source,

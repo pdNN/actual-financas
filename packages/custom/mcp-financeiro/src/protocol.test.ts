@@ -55,6 +55,11 @@ describe('INSTRUCTIONS (o protocolo que viaja com o servidor)', () => {
     expect(INSTRUCTIONS).toMatch(/CNPJ/);
   });
 
+  it('manda informar a idade dos dados dos bancos e o aviso_atualidade (012)', () => {
+    expect(normalizar(INSTRUCTIONS)).toMatch(/sincronizado_bancos/);
+    expect(normalizar(INSTRUCTIONS)).toMatch(/aviso_atualidade/);
+  });
+
   it('não é gigante (cabe como instrução de servidor)', () => {
     expect(INSTRUCTIONS.length).toBeLessThan(6000);
   });

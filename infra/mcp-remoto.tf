@@ -100,6 +100,7 @@ resource "google_project_service" "mcp" {
     "artifactregistry.googleapis.com",
     "secretmanager.googleapis.com",
     "logging.googleapis.com",
+    "cloudscheduler.googleapis.com",
   ])
 
   project            = var.project_id
@@ -152,6 +153,8 @@ resource "google_project_iam_member" "tf_deployer_mcp" {
     "roles/serviceusage.serviceUsageAdmin",
     # Filtro que exclui o log de requisições do Cloud Run.
     "roles/logging.configWriter",
+    # Job do Cloud Scheduler (spec 012).
+    "roles/cloudscheduler.admin",
   ])
 
   project = var.project_id
@@ -364,6 +367,27 @@ resource "google_cloud_run_v2_service" "mcp" {
       env {
         name  = "ORIGENS_PERMITIDAS_CIDR"
         value = var.mcp_origens_permitidas_cidr
+      }
+
+      # 012: e-mail da SA do agendador (rota /interno); ausente = rota 404.
+      dynamic "env" {
+        for_each = var.mcp_servico_ativo ? [1] : []
+        content {
+          name  = "SINCRONIZADOR_EMAIL"
+          value = google_service_account.mcp_scheduler[0].email
+        }
+      }
+      env {
+        name  = "SYNC_BANCOS_ATIVA"
+        value = "true"
+      }
+      env {
+        name  = "SYNC_BANCOS_INTERVALO_MIN"
+        value = "120"
+      }
+      env {
+        name  = "SYNC_BANCOS_ALERTA_HORAS"
+        value = "12"
       }
 
       dynamic "env" {

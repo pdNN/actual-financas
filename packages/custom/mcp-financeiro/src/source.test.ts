@@ -1,14 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockInit = vi.fn();
-const mockDownloadBudget = vi.fn();
-const mockShutdown = vi.fn();
-const mockSync = vi.fn();
-const mockRunBankSync = vi.fn();
-const mockGetAccounts = vi.fn();
-const mockGetCategoryGroups = vi.fn();
-const mockAqlQuery = vi.fn();
-const mockQ = vi.fn();
+import { openBudget } from './source';
+
+const {
+  mockInit,
+  mockDownloadBudget,
+  mockShutdown,
+  mockSync,
+  mockRunBankSync,
+  mockGetAccounts,
+  mockGetCategoryGroups,
+  mockAqlQuery,
+  mockQ,
+} = vi.hoisted(() => ({
+  mockInit: vi.fn(),
+  mockDownloadBudget: vi.fn(),
+  mockShutdown: vi.fn(),
+  mockSync: vi.fn(),
+  mockRunBankSync: vi.fn(),
+  mockGetAccounts: vi.fn(),
+  mockGetCategoryGroups: vi.fn(),
+  mockAqlQuery: vi.fn(),
+  mockQ: vi.fn(),
+}));
 
 vi.mock('actual-api-client', () => ({
   init: (...args: unknown[]) => mockInit(...args),
@@ -22,8 +36,6 @@ vi.mock('actual-api-client', () => ({
   aqlQuery: (...args: unknown[]) => mockAqlQuery(...args),
   q: (...args: unknown[]) => mockQ(...args),
 }));
-
-import { openBudget } from './source';
 
 const config = {
   url: 'https://actual.exemplo.com',

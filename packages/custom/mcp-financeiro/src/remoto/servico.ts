@@ -27,6 +27,8 @@ import {
   criarGerenciadorEstado,
 } from './estado-store.ts';
 import type { EstadoStore } from './estado-store.ts';
+import { criarVerificadorOidcAgendador } from './oidc-agendador.ts';
+import { criarSincronizador } from './sincronizador.ts';
 
 const ESPERA_ABERTURA_MS = 40_000;
 const TTL_CACHE_MS = 30_000;
@@ -147,21 +149,55 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
     ...(m.esperasAberturaMs ? { esperasMs: m.esperasAberturaMs } : {}),
   });
 
+  // Cache local do estado de sync de bancos (012): evita I/O a cada consulta.
+  // O gerenciador já tem TTL 30 s; aqui só projetamos o campo.
+  const infoSyncBancos = () => {
+    // Leitura síncrona do cache do gerenciador via ler() — mas ler é async.
+    // Mantemos um espelho atualizado em background / após sync.
+    return espelhoSyncBancos;
+  };
+  let espelhoSyncBancos: {
+    ultimoSucessoEm: string | null;
+    resultadoUltima: 'ok' | 'erro' | null;
+  } | null = null;
+  const refrescarEspelho = async () => {
+    try {
+      const estado = await gerenciador.ler();
+      const s = estado.sincronizacaoBancos;
+      espelhoSyncBancos = s
+        ? {
+            ultimoSucessoEm: s.ultimoSucessoEm,
+            resultadoUltima: s.resultado,
+          }
+        : { ultimoSucessoEm: null, resultadoUltima: null };
+    } catch {
+      espelhoSyncBancos = null;
+    }
+  };
+  void refrescarEspelho();
+
   const fonte = fonteDeAberturaAssincrona(
-    abertura.then(aberta =>
-      envolverComRefresh(aberta, {
-        maxIdadeMs: config.syncMaxIdadeMin * 60_000,
-        agora,
-        iniciadoEm,
-        aoSincronizar: r =>
-          auditoria.registrar({
-            evento: 'orcamento_sync',
-            resultado: r.ok ? 'ok' : 'erro',
-            duracao_ms: r.duracaoMs,
-            ...(r.erro ? { erro: diagnosticoErro(r.erro) } : {}),
-          }),
-      }),
-    ),
+    abertura.then(aberta => {
+      const comRefresh = envolverComRefresh(
+        {
+          ...aberta,
+          sincronizacaoBancos: infoSyncBancos,
+        },
+        {
+          maxIdadeMs: config.syncMaxIdadeMin * 60_000,
+          agora,
+          iniciadoEm,
+          aoSincronizar: r =>
+            auditoria.registrar({
+              evento: 'orcamento_sync',
+              resultado: r.ok ? 'ok' : 'erro',
+              duracao_ms: r.duracaoMs,
+              ...(r.erro ? { erro: diagnosticoErro(r.erro) } : {}),
+            }),
+        },
+      );
+      return comRefresh;
+    }),
     {
       esperaMaxMs: esperaLeituraMs,
       ultimoErro: () => abertura.ultimoErro(),
@@ -169,15 +205,59 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
   );
   const interruptor = criarInterruptorDoEstado(gerenciador);
 
+  const sincronizador = criarSincronizador({
+    ativa: config.syncBancosAtiva,
+    intervaloMin: config.syncBancosIntervaloMin,
+    gerenciador,
+    auditoria,
+    esperarAbertura: async () => {
+      await esperarAbertura(abertura, esperaLeituraMs, {
+        ultimoErro: () => abertura.ultimoErro(),
+      });
+    },
+    sincronizarBancos: async () => {
+      const aberta = await esperarAbertura(abertura, esperaLeituraMs, {
+        ultimoErro: () => abertura.ultimoErro(),
+      });
+      if (!aberta.sincronizarBancos) {
+        throw new Error('sincronizarBancos indisponível');
+      }
+      await aberta.sincronizarBancos();
+    },
+    agora,
+  });
+  const executarSync = async () => {
+    const r = await sincronizador.executar();
+    await refrescarEspelho();
+    return r;
+  };
+
+  const verificadorOidc = config.sincronizadorEmail
+    ? criarVerificadorOidcAgendador({
+        audiencia: config.publicUrl.origin,
+        emailEsperado: config.sincronizadorEmail,
+        agora,
+      })
+    : null;
+
   const app = criarApp({
     config,
     gerenciador,
     autorizadas,
     auditoria,
     abertura,
+    interno: {
+      sincronizadorEmail: config.sincronizadorEmail,
+      verificarOidc: token =>
+        verificadorOidc
+          ? verificadorOidc.verificar(token)
+          : Promise.resolve({ ok: false as const }),
+      executar: () => executarSync(),
+    },
     fabricaMcp: contexto =>
       createFinancasServer(fonte, {
         ambiente: 'remoto',
+        alertaAtualidadeHoras: config.syncBancosAlertaHoras,
         aoFalhar: erro =>
           auditoria.registrar({
             evento: 'falha_ferramenta',
