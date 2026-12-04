@@ -70,3 +70,21 @@ export function describeError(
   }
   return 'Falha ao consultar o orçamento do Actual.';
 }
+
+/**
+ * Resumo do erro para o log do operador (stderr do serviço). O usuário continua vendo só a
+ * mensagem genérica; aqui sai nome, código e uma mensagem curta, sem caminho, token nem
+ * sequência longa de dígitos.
+ */
+export function diagnosticoErro(error: unknown): string {
+  if (!(error instanceof Error)) return 'nao-error';
+  const code =
+    'code' in error && error.code !== undefined ? String(error.code) : '-';
+  const mensagem = error.message
+    .replace(/(?:\/[\w.@-]+){2,}/g, '[caminho]')
+    .replace(/(token|key|senha|password|secret)=\S+/gi, '$1=[removido]')
+    .replace(/\d{6,}/g, '[num]')
+    .replace(/\s+/g, ' ')
+    .slice(0, 160);
+  return `${error.name} ${code} ${mensagem}`.slice(0, 240);
+}

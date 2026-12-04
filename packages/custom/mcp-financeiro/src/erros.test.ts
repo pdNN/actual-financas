@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   describeError,
+  diagnosticoErro,
   InputError,
   LimiteConsultasError,
   OrcamentoCarregandoError,
@@ -87,5 +88,28 @@ describe('describeError — ambiente remoto (sem Chaveiro, distinguível)', () =
       remoto(new LimiteConsultasError()),
     ]);
     expect(textos.size).toBe(4);
+  });
+});
+
+describe('diagnosticoErro — só para o log do operador', () => {
+  it('traz nome, código e mensagem curta, sem caminhos, tokens nem números longos', () => {
+    const e = Object.assign(
+      new Error(
+        'falhou em /tmp/budget/db.sqlite token=abc123 conta 12345678901 ' +
+          'x'.repeat(300),
+      ),
+      { code: 'SQLITE_CORRUPT' },
+    );
+    const d = diagnosticoErro(e);
+    expect(d).toContain('Error');
+    expect(d).toContain('SQLITE_CORRUPT');
+    expect(d).not.toContain('/tmp/budget');
+    expect(d).not.toContain('abc123');
+    expect(d).not.toContain('12345678901');
+    expect(d.length).toBeLessThanOrEqual(240);
+  });
+
+  it('valor que não é Error vira um texto fixo', () => {
+    expect(diagnosticoErro('qualquer coisa')).toBe('nao-error');
   });
 });
