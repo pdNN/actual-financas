@@ -7,7 +7,7 @@
 ## Formato
 
 ```
-- [x] T012 [P] [US1] Descrição da tarefa com o caminho do arquivo
+- [ ] T012 [P] [US1] Descrição da tarefa com o caminho do arquivo
 ```
 
 - `T###` — id sequencial, contínuo em todas as fases.
@@ -53,7 +53,7 @@ Fase 1 Setup ─▶ Fase 2 Fundação ─▶ Fase 3 US1 (consulta remota) ─▶
 - [x] T009 [P] Teste do contrato de `estado-store` (implementação em memória): leitura com cache ≤ 30 s, escrita com conflito de geração ⇒ relê, reaplica e repete até 5 vezes, depois erro distinguível, em `packages/custom/mcp-financeiro/src/remoto/estado-store.test.ts` _(RF-014)_
 - [x] T010 [P] Teste de `estado-gcs` contra um `fetch` falso: `ifGenerationMatch`, `412` ⇒ retry, objeto ausente ⇒ estado inicial vazio, nenhum segredo em erro, em `packages/custom/mcp-financeiro/src/remoto/estado-gcs.test.ts` _(RF-014)_
 - [x] T011 [P] Teste de `autorizadas`: 2 entradas OK; arquivo ausente, JSON inválido, vazio ou > 2 entradas ⇒ **ninguém entra**; comparação de e-mail sem diferenciar maiúsculas; relê em ≤ 30 s; nunca expõe o e-mail, em `packages/custom/mcp-financeiro/src/remoto/autorizadas.test.ts` _(RF-006, RF-017)_
-- [ ] T012 [P] Teste de `limites`: janela deslizante por IP (falhas, `/register`, `/authorize`) e por acesso (consultas), `Retry-After`, em `packages/custom/mcp-financeiro/src/remoto/limites.test.ts` _(RF-019)_
+- [x] T012 [P] Teste de `limites`: janela deslizante por IP (falhas, `/register`, `/authorize`) e por acesso (consultas), `Retry-After`, em `packages/custom/mcp-financeiro/src/remoto/limites.test.ts` _(RF-019)_
 - [x] T013 [P] Teste de `origem`: IP a partir de `X-Forwarded-For` (posição confiável), CIDR, lista vazia = permitido, IPv6, em `packages/custom/mcp-financeiro/src/remoto/origem.test.ts` _(RF-019)_
 - [x] T014 [P] Teste de `auditoria`: **só** os campos da lista fechada de `contracts/auditoria.md`; um teste injeta e-mail, IP, valor, parâmetros, `code`, token e verifica que **nada** disso sai, em `packages/custom/mcp-financeiro/src/remoto/auditoria.test.ts` _(RF-020, RF-021)_
 
