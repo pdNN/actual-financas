@@ -220,6 +220,27 @@ O bucket tem versionamento e `prevent_destroy`: `terraform destroy` não leva os
 
 MCP por HTTP + OAuth (login Google) para usar o assistente do celular e de qualquer provedor de IA compatível. Roda em Cloud Run com escala a zero, **fora da VM**; é descrito em `mcp-remoto.tf` e implantado por `.github/workflows/deploy-mcp.yml`. Especificação, contratos e a primeira implantação: `specs/010-acesso-remoto-mcp/` (`quickstart.md`).
 
+**Não confundir com a ponte local (spec 005):** no Mac o MCP sobe em `--stdio` e o Chaveiro guarda a URL do **Actual** (`https://actual-financas.fglivraria.com`). O host abaixo é só do serviço HTTP remoto.
+
+### Domínio próprio
+
+| Item | Valor |
+| ---- | ----- |
+| Hostname | `mcp.actual-financas.fglivraria.com` (`mcp_hostname` em `terraform.tfvars`) |
+| DNS | **CNAME** → `ghs.googlehosted.com` (já não é o IP da VM; o Actual continua em `actual-financas.fglivraria.com` → IP estático) |
+| Proxy na VM | **Nenhum** — não entra no `Caddyfile` |
+| Conector | `https://mcp.actual-financas.fglivraria.com/mcp` |
+| Redirect Google | `https://mcp.actual-financas.fglivraria.com/google/callback` |
+
+Depois do merge deste host no Terraform:
+
+1. O `terraform apply` (CI no merge, ou break-glass) cria o `google_cloud_run_domain_mapping` e troca `URL_PUBLICA` no serviço.
+2. Espere o certificado do mapping ficar **Active** (`gcloud run domain-mappings describe mcp.actual-financas.fglivraria.com --region=us-east1` ou Console ▸ Cloud Run ▸ Domain mappings).
+3. No [cliente OAuth `financas-mcp`](https://console.cloud.google.com/apis/credentials?project=actual-financas), acrescente o redirect `https://mcp.actual-financas.fglivraria.com/google/callback` (pode manter o `*.run.app` enquanto migra).
+4. Em cada aparelho/provedor, atualize a URL do conector para `https://mcp.actual-financas.fglivraria.com/mcp` e **reautorize** (trocar `URL_PUBLICA` muda o `iss` OAuth — spec 010 R-15).
+
+Smoke do CI continua batendo no `*.run.app` (`status.url`); o domínio próprio é o endereço estável para humanos e conectores.
+
 ### Encerrar acessos (emergência)
 
 Na máquina do Pedro, autenticado pelo `gcloud` (da raiz do repositório):

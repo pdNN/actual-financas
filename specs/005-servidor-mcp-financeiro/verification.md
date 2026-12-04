@@ -26,7 +26,7 @@ Registro de execução das tarefas de verificação de `tasks.md`.
 2. **Chaveiro.** No Terminal (o `-w` sem valor pede o dado sem deixá-lo no histórico):
 
    ```bash
-   security add-generic-password -s actual-financas-mcp -a url -w 'https://SEU-DOMINIO'
+   security add-generic-password -s actual-financas-mcp -a url -w 'https://actual-financas.fglivraria.com'
    security add-generic-password -s actual-financas-mcp -a sync-id -w 'SEU-SYNC-ID'
    security add-generic-password -s actual-financas-mcp -a session-token -w
    ```

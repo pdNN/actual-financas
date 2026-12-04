@@ -56,12 +56,25 @@ variable "mcp_imagem" {
   default     = "us-docker.pkg.dev/cloudrun/container/hello"
 }
 
+variable "mcp_hostname" {
+  description = <<-EOT
+    Hostname público do serviço remoto (domain mapping no Cloud Run). Vazio =
+    fica só no *.run.app. O DNS deve ser CNAME para ghs.googlehosted.com — não
+    o IP da VM. Trocar URL_PUBLICA muda o iss OAuth e exige reautorizar aparelhos
+    e atualizar o redirect do Google (…/google/callback).
+  EOT
+  type        = string
+  default     = ""
+}
+
 locals {
   mcp_nome = "financas-mcp"
 
-  # URL determinística do Cloud Run (SERVIÇO-NÚMERO_DO_PROJETO.REGIÃO.run.app).
-  # É o `iss` do OAuth: trocar o endereço obriga a reautorizar os aparelhos.
-  mcp_url_publica = "https://${local.mcp_nome}-${data.google_project.current.number}.${var.region}.run.app"
+  # URL do serviço remoto: domínio próprio quando mcp_hostname está setado;
+  # senão o endereço determinístico do Cloud Run (*.run.app). É o `iss` do
+  # OAuth — trocar obriga a reautorizar os aparelhos.
+  mcp_url_run_app = "https://${local.mcp_nome}-${data.google_project.current.number}.${var.region}.run.app"
+  mcp_url_publica = var.mcp_hostname != "" ? "https://${var.mcp_hostname}" : local.mcp_url_run_app
 
   mcp_secrets = {
     segredo       = "financas-mcp-segredo"
@@ -388,6 +401,30 @@ resource "google_cloud_run_v2_service_iam_member" "mcp_publico" {
   member   = "allUsers"
 }
 
+# Domínio próprio (spec 010 R-15 / passo opcional). O MCP local (005) continua
+# stdio + Chaveiro apontando para o Actual em app_hostname — este host é só do
+# serviço HTTP remoto. Não entra no Caddyfile da VM.
+resource "google_cloud_run_domain_mapping" "mcp" {
+  count = var.mcp_servico_ativo && var.mcp_hostname != "" ? 1 : 0
+
+  project  = var.project_id
+  location = var.region
+  name     = var.mcp_hostname
+
+  metadata {
+    namespace = var.project_id
+  }
+
+  spec {
+    route_name = google_cloud_run_v2_service.mcp[0].name
+  }
+
+  depends_on = [
+    google_cloud_run_v2_service.mcp,
+    google_cloud_run_v2_service_iam_member.mcp_publico,
+  ]
+}
+
 # --- Logs (princípio VIII) ---
 
 # O log de requisições da plataforma guarda URL com `code=`/`state=` e IP. O
@@ -407,6 +444,16 @@ resource "google_logging_project_exclusion" "mcp_requisicoes" {
 output "mcp_url_publica" {
   description = "Endereço do serviço remoto; o conector usa <url>/mcp e o redirect do Google é <url>/google/callback"
   value       = local.mcp_url_publica
+}
+
+output "mcp_url_run_app" {
+  description = "URL nativa *.run.app (smoke/CI e fallback enquanto o certificado do domínio próprio provisiona)"
+  value       = local.mcp_url_run_app
+}
+
+output "mcp_hostname" {
+  description = "Hostname próprio do serviço remoto (vazio se só *.run.app)"
+  value       = var.mcp_hostname
 }
 
 output "mcp_deployer_sa" {

@@ -12,6 +12,10 @@ disk_size_gb  = 30
 
 app_hostname = "actual-financas.fglivraria.com"
 
+# Hostname do MCP remoto (Cloud Run domain mapping). DNS: CNAME → ghs.googlehosted.com
+# (não o IP da VM). Ver seção "Domínio próprio" em infra/README.md.
+mcp_hostname = "mcp.actual-financas.fglivraria.com"
+
 # Alerta de orçamento — desligado até preencher os dois campos.
 # Ver o comentário no topo de budget.tf sobre o papel necessário.
 # billing_account   = "000000-000000-000000"

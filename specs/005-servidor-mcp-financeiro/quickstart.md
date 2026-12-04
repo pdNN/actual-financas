@@ -27,13 +27,18 @@ Copie o valor direto para o passo seguinte. Nunca em arquivo, mensagem ou chat.
 ## 1. Guardar as credenciais no Chaveiro (uma vez)
 
 ```bash
-security add-generic-password -s actual-financas-mcp -a url           -w 'https://SEU-DOMINIO'
+security add-generic-password -s actual-financas-mcp -a url           -w 'https://actual-financas.fglivraria.com'
 security add-generic-password -s actual-financas-mcp -a sync-id       -w 'SEU-SYNC-ID'
 security add-generic-password -s actual-financas-mcp -a session-token -w
 ```
 
 O `-w` sem valor pede o token no terminal, sem deixá-lo no histórico. Se o
 orçamento tiver criptografia, acrescente `-a budget-password`.
+
+A conta `url` é a do **servidor Actual** (produção acima, ou `http://localhost:5006`
+no orçamento de teste). **Não** use `mcp.actual-financas.fglivraria.com` aqui:
+esse host é o MCP HTTP remoto no Cloud Run (spec 010). Esta ponte (005) é
+`--stdio` na máquina do Pedro; não há reverse-proxy MCP na VM.
 
 ## 2. Abrir o Claude Code neste repositório e chamar o subagente
 

@@ -11,7 +11,7 @@ Do zero até a primeira pergunta no celular, mais a bateria que prova que a feat
 ### A1. Cliente OAuth do Google (novo, só para este serviço)
 
 1. [Console de credenciais](https://console.cloud.google.com/apis/credentials?project=actual-financas) ▸ **Criar credenciais ▸ ID do cliente OAuth ▸ Aplicativo da Web**.
-2. Nome: `financas-mcp`. **URI de redirecionamento autorizado**: `<URL_PUBLICA>/google/callback` (a URL só existe depois do primeiro `terraform apply`; volte aqui e adicione).
+2. Nome: `financas-mcp`. **URI de redirecionamento autorizado**: `<URL_PUBLICA>/google/callback` — com domínio próprio, `https://mcp.actual-financas.fglivraria.com/google/callback` (a URL só existe depois do `terraform apply` + mapping Active; volte aqui e adicione; pode manter o `*.run.app` em paralelo na migração).
 3. Na tela de consentimento, confirme que **Pedro e Julia** estão como usuários de teste (já estão, por causa do Actual). Escopos: só `openid` e `email`.
 4. Guarde o _client id_ (vai em variável do Terraform) e o _client secret_ (vai ao Secret Manager, A3).
 
@@ -22,10 +22,12 @@ cd infra
 terraform init
 terraform plan   # confira: só recursos novos do serviço remoto; nada da VM muda
 terraform apply  # primeira vez: à mão, com sua credencial (o CI ainda não tem os papéis)
-terraform output url_publica   # anote: é a URL do conector
+terraform output mcp_url_publica   # anote: é a URL do conector
 ```
 
 Cria: Cloud Run (`min 0`, `max 1`, 512 MiB, `startup-cpu-boost`), conta de serviço mínima, bucket do estado (privado, versionado), Artifact Registry com limpeza, os _containers_ dos secrets (vazios), exclusão dos logs de requisição, e a conta de serviço de deploy (`mcp-deployer`) no WIF existente. Depois do primeiro apply, os próximos passam pelo PR (esteira do `terraform.yml`).
+
+**Domínio próprio** (`mcp_hostname = "mcp.actual-financas.fglivraria.com"` em `terraform.tfvars`): o apply também cria o domain mapping no Cloud Run e define `URL_PUBLICA` nesse host. DNS deve ser **CNAME → `ghs.googlehosted.com`** (não o IP da VM; o Actual fica em `actual-financas.fglivraria.com`). Passos pós-apply (certificado Active, redirect Google, reautorizar conectores): seção [Domínio próprio](../../infra/README.md#domínio-próprio) em `infra/README.md`.
 
 ### A3. Secrets
 
@@ -132,7 +134,7 @@ Marque cada item com a evidência (saída ou captura **sem dados financeiros**).
 | Renovar o token do Actual           | Gere outro token (passo da `005`), `gcloud secrets versions add financas-mcp-actual-token`, novo deploy/revisão. Ninguém precisa reautorizar                                                                  |
 | Rotacionar o segredo mestre         | Nova versão de `financas-mcp-segredo` + nova revisão. **Invalida todos os acessos**: cada aparelho reautoriza (1 login)                                                                                       |
 | Acrescentar um provedor de IA       | Linha nova em `REDIRECTS_PERMITIDOS` (Terraform) e `apply`. Sem mudança de código                                                                                                                             |
-| Trocar a URL (ex.: domínio próprio) | Muda `URL_PUBLICA`, o redirect do Google e o conector em cada aparelho; todos reautorizam                                                                                                                     |
+| Trocar a URL (ex.: domínio próprio) | Já provisionado como `mcp.actual-financas.fglivraria.com` (`mcp_hostname`). Mudar de novo: `URL_PUBLICA`, redirect Google, conector em cada aparelho; todos reautorizam. Ver `infra/README.md` § Domínio próprio |
 | Atualizar o serviço                 | PR ▸ merge ▸ `deploy-mcp.yml`. Rollback: Cloud Run ▸ revisões ▸ enviar tráfego à anterior                                                                                                                     |
 
 ## Parte E — Solução de problemas

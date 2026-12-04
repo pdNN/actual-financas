@@ -136,6 +136,7 @@
 
 - **Decisão**: v1 usa o endereço do próprio Cloud Run; o `PUBLIC_URL` é fixado por configuração e entra no `resource` e no `iss`.
 - **Consequência**: trocar para domínio próprio depois muda o `resource` e exige **reautorizar** os aparelhos (um login rápido cada). Aceitável; evita DNS e certificado agora.
+- **Emenda 2026-12-04**: domínio próprio ativado — `mcp.actual-financas.fglivraria.com` via `mcp_hostname` + `google_cloud_run_domain_mapping` em `infra/mcp-remoto.tf`. DNS CNAME → `ghs.googlehosted.com` (não o IP da VM). A ponte local (005) continua com Chaveiro → URL do Actual; este host é só do MCP HTTP remoto.
 
 ### R-16 — Build e deploy: adaptar a esteira do `smartdata-platform`, sem copiá-la inteira
 

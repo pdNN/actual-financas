@@ -3,9 +3,10 @@
 	email pedrolucho02@gmail.com
 }
 
-# Replace with your actual domain or DuckDNS subdomain
-# For DuckDNS: actual-financas.duckdns.org
-# For custom domain: finance.yourdomain.com
+# Actual Budget only. Do NOT add mcp.actual-financas.fglivraria.com here —
+# that host is the remote MCP on Cloud Run (infra/mcp-remoto.tf domain mapping;
+# DNS CNAME → ghs.googlehosted.com). Spec 005 local MCP is stdio on Pedro's Mac
+# and talks to this Actual URL via Keychain, not via a public MCP reverse-proxy.
 actual-financas.fglivraria.com, actual-financas.duckdns.org {
 	reverse_proxy actual:5006
 
