@@ -49,9 +49,10 @@ describe('INSTRUCTIONS (o protocolo que viaja com o servidor)', () => {
     expect(normalizar(INSTRUCTIONS)).toMatch(/avisos de risco/);
   });
 
-  it('manda nunca citar número de conta, cartão, CPF ou CNPJ', () => {
-    expect(INSTRUCTIONS).toMatch(/CPF/);
+  it('permite citar CPF no texto da transação e ainda barra conta/cartão/CNPJ', () => {
+    expect(INSTRUCTIONS).toMatch(/CPF pode aparecer/);
     expect(INSTRUCTIONS).toMatch(/cart/i);
+    expect(INSTRUCTIONS).toMatch(/CNPJ/);
   });
 
   it('não é gigante (cabe como instrução de servidor)', () => {

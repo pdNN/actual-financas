@@ -91,7 +91,7 @@ describe('POST /mcp autorizado (sem sessão)', () => {
     expect(json.result.tools.map(t => t.name)).toContain('gasto_por_categoria');
   });
 
-  it('tools/call roda a ferramenta e devolve dados mascarados', async () => {
+  it('tools/call roda a ferramenta e deixa CPF passar (constituição 2.1.0)', async () => {
     s = await subirServico();
     const c = await conectar(s);
     const r = await chamarMcp(
@@ -104,8 +104,8 @@ describe('POST /mcp autorizado (sem sessão)', () => {
     );
     const texto = JSON.stringify(await r.json());
     expect(texto).toContain('Mercado');
-    expect(texto).not.toContain('123.456.789-09');
-    expect(texto).toContain('[CPF]');
+    expect(texto).toContain('123.456.789-09');
+    expect(texto).not.toContain('[CPF]');
   });
 });
 

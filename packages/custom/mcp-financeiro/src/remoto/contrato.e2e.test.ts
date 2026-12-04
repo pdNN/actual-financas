@@ -217,7 +217,7 @@ describe('bateria CS-004 — tentativas sem direito', () => {
 });
 
 describe('mascaramento pelo remoto (CS-009)', () => {
-  it('CPF, CNPJ e cartão em descrições chegam mascarados ao cliente remoto', async () => {
+  it('CPF em descrição chega ao cliente remoto; CNPJ/cartão/conta continuam mascarados', async () => {
     s = await subirServico();
     const c = await conectar(s);
     const r = await chamarMcp(s, c.accessToken, {
@@ -230,7 +230,8 @@ describe('mascaramento pelo remoto (CS-009)', () => {
       },
     });
     const texto = await r.text();
-    expect(texto).not.toContain('123.456.789-09');
-    expect(texto).toContain('[CPF]');
+    // Constituição 2.1.0: CPF no texto da transação pode chegar ao provider.
+    expect(texto).toContain('123.456.789-09');
+    expect(texto).not.toContain('[CPF]');
   });
 });

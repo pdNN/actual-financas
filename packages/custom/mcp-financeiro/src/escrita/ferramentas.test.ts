@@ -339,15 +339,15 @@ describe('respostas', () => {
     ).toContain('LOTE_GRANDE');
   });
 
-  it('resposta passa pela máscara de PII (CPF em estabelecimento não volta cru)', async () => {
+  it('resposta de escrita não devolve CNPJ cru do estabelecimento', async () => {
     const t = await montar();
     const r = await t.chamar('lancar_transacao', {
       conta: 'Conta Corrente',
       data: '2026-10-20',
       valor: -100,
-      estabelecimento: 'PIX 123.456.789-09',
+      estabelecimento: 'PIX 12.345.678/0001-95',
     });
-    expect(r.texto).not.toContain('123.456.789-09');
+    expect(r.texto).not.toContain('12.345.678/0001-95');
   });
 });
 
