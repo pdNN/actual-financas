@@ -34,7 +34,7 @@ export type AppDeps = {
   gerenciador: GerenciadorEstado;
   autorizadas: Autorizadas;
   auditoria: Auditoria;
-  fabricaMcp: () => McpServer;
+  fabricaMcp: (contexto: { rotulo?: string }) => McpServer;
   agora?: () => Date;
   fetchImpl?: typeof fetch;
   regras?: Regras;

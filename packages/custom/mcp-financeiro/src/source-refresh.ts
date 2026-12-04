@@ -3,9 +3,32 @@
 // (download do Actual) acontecer em segundo plano sem bloquear o OAuth.
 
 import { OrcamentoCarregandoError } from './erros.ts';
+import type { Escritor } from './escrita/escritor.ts';
 import type { BudgetSource } from './source.ts';
 
-export type FonteComSync = BudgetSource & { sync(): Promise<void> };
+export type FonteComSync = BudgetSource & {
+  sync(): Promise<void>;
+  escritor?: Escritor;
+};
+
+/** Espera `promessa` por no máximo `esperaMaxMs`; passado disso, "orçamento carregando". */
+export async function esperarAbertura<T>(
+  promessa: Promise<T>,
+  esperaMaxMs: number,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limite = new Promise<never>((_, rejeitar) => {
+    timer = setTimeout(
+      () => rejeitar(new OrcamentoCarregandoError()),
+      esperaMaxMs,
+    );
+  });
+  try {
+    return await Promise.race([promessa, limite]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function envolverComRefresh(
   interna: FonteComSync,

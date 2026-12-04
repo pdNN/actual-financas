@@ -141,3 +141,69 @@ describe('criarAuditoria', () => {
     expect(JSON.parse(saida[0]).ferramenta).toBe('contas');
   });
 });
+
+describe('evento de escrita (spec 010, história 4)', () => {
+  it('aceita operação, quantidade, risco e irreversibilidade, com resultado ok, simulado ou desligado', () => {
+    for (const resultado of ['ok', 'simulado', 'desligado', 'erro']) {
+      const linha = montarLinha(
+        {
+          evento: 'escrita',
+          resultado,
+          rotulo: 'celular do Pedro',
+          operacao: 'apagar_transacoes',
+          quantidade: 2,
+          risco: 'alto',
+          irreversivel: true,
+        },
+        AGORA,
+      ) as string;
+      expect(JSON.parse(linha)).toMatchObject({
+        evento: 'escrita',
+        operacao: 'apagar_transacoes',
+        quantidade: 2,
+        risco: 'alto',
+        irreversivel: true,
+        resultado,
+      });
+    }
+  });
+
+  it('descarta operação fora do formato e quantidade ou risco inválidos', () => {
+    const linha = montarLinha(
+      {
+        evento: 'escrita',
+        resultado: 'ok',
+        operacao: 'Apagar Tudo; DROP',
+        quantidade: -1,
+        risco: 'extremo',
+        irreversivel: 'sim',
+      },
+      AGORA,
+    ) as string;
+    const obj = JSON.parse(linha);
+    expect(obj).not.toHaveProperty('operacao');
+    expect(obj).not.toHaveProperty('quantidade');
+    expect(obj).not.toHaveProperty('risco');
+    expect(obj).not.toHaveProperty('irreversivel');
+  });
+
+  it('nunca carrega valor, descrição, ids de transação ou nomes de contas', () => {
+    const linha = montarLinha(
+      {
+        evento: 'escrita',
+        resultado: 'ok',
+        operacao: 'lancar_transacao',
+        quantidade: 1,
+        risco: 'baixo',
+        valor: -987654,
+        descricao: 'Padaria Secreta',
+        ids: ['t1'],
+        conta: 'Conta Corrente',
+      },
+      AGORA,
+    ) as string;
+    for (const proibido of ['987654', 'Padaria', 't1', 'Conta Corrente']) {
+      expect(linha).not.toContain(proibido);
+    }
+  });
+});

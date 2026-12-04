@@ -5,6 +5,12 @@
 import * as actual from 'actual-api-client';
 
 import type { TxRow } from './analysis.ts';
+import { criarEscritorActual } from './escrita/escritor.ts';
+import type {
+  ApiEscrita,
+  Escritor,
+  TransacaoInfo,
+} from './escrita/escritor.ts';
 
 export type AccountItem = {
   id: string;
@@ -71,7 +77,7 @@ export function toTxRow(row: AqlRow): TxRow {
 
 export async function openBudget(
   config: SourceConfig,
-): Promise<BudgetSource & { sync(): Promise<void> }> {
+): Promise<BudgetSource & { sync(): Promise<void>; escritor: Escritor }> {
   await actual.init({
     dataDir: config.dataDir,
     serverURL: config.url,
@@ -82,7 +88,48 @@ export async function openBudget(
     config.budgetPassword ? { password: config.budgetPassword } : undefined,
   );
 
+  // Consultas que o escritor usa para medir o risco (ids, conciliação, histórico).
+  const consultas = {
+    async buscarTransacoes(ids: string[]): Promise<TransacaoInfo[]> {
+      const query = actual
+        .q('transactions')
+        .filter({ id: { $oneof: ids } })
+        .select([
+          'id',
+          'date',
+          'amount',
+          'reconciled',
+          'account.name',
+          'category.name',
+        ]);
+      const result = (await actual.aqlQuery(query)) as { data: AqlRow[] };
+      return result.data.map(row => ({
+        id: String(row.id),
+        date: String(row.date),
+        amount: Number(row.amount),
+        account: text(pick(row, 'account.name', ['account', 'name'])) ?? '',
+        category: text(pick(row, 'category.name', ['category', 'name'])),
+        reconciled: row.reconciled === true,
+      }));
+    },
+    async temTransacoes(
+      tipo: 'categoria' | 'conta',
+      id: string,
+    ): Promise<boolean> {
+      const campo = tipo === 'conta' ? 'account' : 'category';
+      const query = actual
+        .q('transactions')
+        .filter({ [campo]: id })
+        .select(['id'])
+        .limit(1);
+      const result = (await actual.aqlQuery(query)) as { data: AqlRow[] };
+      return result.data.length > 0;
+    },
+  };
+
   return {
+    escritor: criarEscritorActual(actual as unknown as ApiEscrita, consultas),
+
     async sync() {
       await actual.sync();
     },

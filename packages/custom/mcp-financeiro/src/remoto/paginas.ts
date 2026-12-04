@@ -83,7 +83,7 @@ export function paginaConsentimento(d: DadosConsentimento): string {
   return moldura(
     'Autorizar acesso',
     `<h1>Autorizar acesso às finanças do casal</h1>
-<p><strong>${escaparHtml(d.nomeCliente)}</strong> quer <strong>consultar</strong> as finanças do casal — <strong>somente leitura</strong> nesta versão.</p>
+<p><strong>${escaparHtml(d.nomeCliente)}</strong> quer <strong>consultar e alterar</strong> as finanças do casal: categorizar, lançar, editar e apagar. Quem decide o que gravar é o assistente que você usa, e apagar não tem desfazer.</p>
 <p>Depois de autorizar, você volta para:</p>
 <p class="host">${escaparHtml(d.hostRetorno)}</p>
 <form method="post" action="/consentimento">

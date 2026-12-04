@@ -14,7 +14,7 @@ import { ipDoPedido, origemPermitida } from './origem.ts';
 
 export type Dependencias = {
   verificarToken: (token: string) => Promise<AuthInfo>;
-  fabricaMcp: () => McpServer;
+  fabricaMcp: (contexto: { rotulo?: string }) => McpServer;
   limiteFalhas: Limitador;
   limiteConsultas: Limitador;
   auditoria: Auditoria;
@@ -166,7 +166,9 @@ export function criarMcpRouter(deps: Dependencias): Router {
       });
     });
 
-    const servidor = deps.fabricaMcp();
+    const rotulo =
+      typeof info.extra?.rotulo === 'string' ? info.extra.rotulo : undefined;
+    const servidor = deps.fabricaMcp(rotulo ? { rotulo } : {});
     const transporte = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,

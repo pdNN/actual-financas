@@ -15,6 +15,8 @@ import {
 } from './analysis.ts';
 import { describeError, InputError } from './erros.ts';
 import type { Ambiente } from './erros.ts';
+import { registrarFerramentasEscrita } from './escrita/ferramentas.ts';
+import type { ConfigEscrita } from './escrita/ferramentas.ts';
 import { maskDeep, maskPii } from './mask-pii.ts';
 import { INSTRUCTIONS } from './protocol.ts';
 import type { BudgetSource } from './source.ts';
@@ -74,6 +76,8 @@ const READ_ONLY = {
 export type OpcoesServidor = {
   /** Define o texto dos erros (o remoto não fala de Chaveiro). Padrão: local. */
   ambiente?: Ambiente;
+  /** Liga as ferramentas de escrita (spec 010, história 4). Sem isto o servidor só consulta. */
+  escrita?: ConfigEscrita;
 };
 
 export function createFinancasServer(
@@ -262,6 +266,10 @@ export function createFinancasServer(
         return flowSummary(rows, { start: inicio, end: fim });
       }),
   );
+
+  if (opcoes.escrita) {
+    registrarFerramentasEscrita(server, opcoes.escrita, ambiente);
+  }
 
   return server;
 }

@@ -8,12 +8,21 @@ const EVENTOS = new Set([
   'acesso_encerrado',
   'acesso_expirado',
   'consulta',
+  'escrita',
   'recusado',
   'configuracao_invalida',
   'estado_conflito',
 ]);
 
-const RESULTADOS = new Set(['ok', 'erro', 'negado', 'limitado']);
+const RESULTADOS = new Set([
+  'ok',
+  'erro',
+  'negado',
+  'limitado',
+  'simulado',
+  'desligado',
+]);
+const RISCOS = new Set(['baixo', 'medio', 'alto']);
 
 const MOTIVOS = new Set([
   'sem-token',
@@ -63,6 +72,10 @@ export function montarLinha(
     ferramenta,
     duracao_ms,
     variavel,
+    operacao,
+    quantidade,
+    risco,
+    irreversivel,
   } = entrada;
   if (typeof evento !== 'string' || !EVENTOS.has(evento)) return null;
   if (typeof resultado !== 'string' || !RESULTADOS.has(resultado)) return null;
@@ -73,7 +86,7 @@ export function montarLinha(
     return null;
   }
 
-  const linha: Record<string, string | number> = {
+  const linha: Record<string, string | number | boolean> = {
     ts: agora.toISOString(),
     servico: 'financas-mcp',
     evento,
@@ -93,6 +106,22 @@ export function montarLinha(
     duracao_ms >= 0
   ) {
     linha.duracao_ms = duracao_ms;
+  }
+  if (typeof operacao === 'string' && /^[a-z_]{1,60}$/.test(operacao)) {
+    linha.operacao = operacao;
+  }
+  if (
+    typeof quantidade === 'number' &&
+    Number.isInteger(quantidade) &&
+    quantidade >= 0
+  ) {
+    linha.quantidade = quantidade;
+  }
+  if (typeof risco === 'string' && RISCOS.has(risco)) {
+    linha.risco = risco;
+  }
+  if (typeof irreversivel === 'boolean') {
+    linha.irreversivel = irreversivel;
   }
   if (typeof variavel === 'string' && /^[A-Z0-9_]{1,60}$/.test(variavel)) {
     linha.variavel = variavel;

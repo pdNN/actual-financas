@@ -213,3 +213,38 @@ describe('historico e erros', () => {
     expect(r.saida).not.toContain('segredo-interno');
   });
 });
+
+describe('escrita desligar | ligar | status', () => {
+  it('desligar grava escritaHabilitada=false e avisa que vale em até 30 s', async () => {
+    const t = montar(DOIS);
+    const r = await executarComando(['escrita', 'desligar'], t.deps);
+    expect(r.codigo).toBe(0);
+    expect(r.saida).toContain('DESLIGADAS');
+    expect(r.saida).toContain('Consultas seguem');
+    expect((await t.estado()).escritaHabilitada).toBe(false);
+  });
+
+  it('ligar restaura; status mostra o estado atual sem alterar', async () => {
+    const t = montar(DOIS);
+    await executarComando(['escrita', 'desligar'], t.deps);
+    expect(
+      (await executarComando(['escrita', 'status'], t.deps)).saida,
+    ).toContain('DESLIGADAS');
+    expect(
+      (await executarComando(['escrita', 'ligar'], t.deps)).saida,
+    ).toContain('ligadas');
+    expect((await t.estado()).escritaHabilitada).toBe(true);
+    expect(
+      (await executarComando(['escrita', 'status'], t.deps)).saida,
+    ).toContain('ligadas');
+  });
+
+  it('subcomando ausente ou desconhecido mostra o uso', async () => {
+    expect((await executarComando(['escrita'], montar(DOIS).deps)).codigo).toBe(
+      1,
+    );
+    expect(
+      (await executarComando(['escrita', 'talvez'], montar(DOIS).deps)).codigo,
+    ).toBe(1);
+  });
+});

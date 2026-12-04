@@ -2,7 +2,14 @@
 // Roda na máquina do Pedro; não existe endpoint administrativo na internet.
 // Nada aqui imprime e-mail, token ou hash: só id, rótulo, pessoa, cliente e datas.
 
-import { encerrar, encerrarPessoa, encerrarTodos, listar } from './acessos.ts';
+import {
+  encerrar,
+  encerrarPessoa,
+  encerrarTodos,
+  escritaDesligada,
+  escritaLigada,
+  listar,
+} from './acessos.ts';
 import type { Estado } from './acessos.ts';
 import type { GerenciadorEstado } from './estado-store.ts';
 
@@ -20,6 +27,7 @@ export const USO = `Uso: acessos <comando>
   encerrar <id|rótulo>           encerra um acesso
   encerrar-todos [--sim]         encerra todos os acessos (pede confirmação)
   pessoa-remover <pessoa>        encerra os acessos de uma pessoa
+  escrita desligar|ligar|status  interruptor de escrita (consultas seguem)
   historico [--dias N]           eventos de auditoria (padrão: 7 dias)`;
 
 const ok = (saida: string): ResultadoCli => ({ saida, codigo: 0 });
@@ -170,6 +178,30 @@ async function comandoPessoaRemover(
   );
 }
 
+const MSG_ESCRITA = {
+  ligadas: 'Escritas ligadas.',
+  desligadas:
+    'Escritas DESLIGADAS. Consultas seguem normais. Vale em até ~30 s.',
+};
+
+async function comandoEscrita(
+  sub: string | undefined,
+  deps: DependenciasCli,
+): Promise<ResultadoCli> {
+  if (sub === 'status') {
+    const { escritaHabilitada } = await deps.gerenciador.ler();
+    return ok(escritaHabilitada ? MSG_ESCRITA.ligadas : MSG_ESCRITA.desligadas);
+  }
+  if (sub !== 'desligar' && sub !== 'ligar') {
+    return uso('Informe desligar, ligar ou status.');
+  }
+  const ligar = sub === 'ligar';
+  await deps.gerenciador.atualizar(e =>
+    ligar ? escritaLigada(e) : escritaDesligada(e),
+  );
+  return ok(ligar ? MSG_ESCRITA.ligadas : MSG_ESCRITA.desligadas);
+}
+
 async function comandoHistorico(
   args: string[],
   deps: DependenciasCli,
@@ -203,6 +235,8 @@ export async function executarComando(
         return await comandoEncerrarTodos(resto.includes('--sim'), deps);
       case 'pessoa-remover':
         return await comandoPessoaRemover(resto[0], deps);
+      case 'escrita':
+        return await comandoEscrita(resto[0], deps);
       case 'historico':
         return await comandoHistorico(resto, deps);
       default:

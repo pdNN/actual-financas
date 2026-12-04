@@ -5,6 +5,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import type { Escritor } from '../escrita/escritor';
+import { criarInterruptorDoEstado } from '../escrita/interruptor';
 import { createFinancasServer } from '../server';
 import type { BudgetSource } from '../source';
 
@@ -103,7 +105,11 @@ export async function subirServico(
     config?: Config;
     estadoInicial?: Estado;
     pessoas?: string | undefined;
-    fabricaMcp?: () => ReturnType<typeof createFinancasServer>;
+    fabricaMcp?: (contexto: {
+      rotulo?: string;
+    }) => ReturnType<typeof createFinancasServer>;
+    /** Liga as ferramentas de escrita sobre este escritor (falso, nos testes). */
+    escritor?: Escritor;
   } = {},
 ): Promise<Servico> {
   const config = opcoes.config ?? configDeTeste();
@@ -125,17 +131,32 @@ export async function subirServico(
   let emailGoogle = PESSOAS.pedro;
   let ultimoNonce = '';
 
+  const registro = criarAuditoria({
+    escrever: l => auditoria.push(l),
+    agora: () => new Date(agora),
+  });
+
   const app = criarApp({
     config,
     gerenciador,
     autorizadas,
-    auditoria: criarAuditoria({
-      escrever: l => auditoria.push(l),
-      agora: () => new Date(agora),
-    }),
+    auditoria: registro,
     fabricaMcp:
       opcoes.fabricaMcp ??
-      (() => createFinancasServer(fonte, { ambiente: 'remoto' })),
+      (contexto =>
+        createFinancasServer(fonte, {
+          ambiente: 'remoto',
+          ...(opcoes.escritor
+            ? {
+                escrita: {
+                  escritor: async () => opcoes.escritor as Escritor,
+                  interruptor: criarInterruptorDoEstado(gerenciador),
+                  auditoria: registro,
+                  ...contexto,
+                },
+              }
+            : {}),
+        })),
     agora: () => new Date(agora),
     fetchImpl: (async () => {
       return new Response(

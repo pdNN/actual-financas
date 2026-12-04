@@ -29,7 +29,8 @@ describe('paginaConsentimento', () => {
   it('mostra o host do retorno em destaque, o que será concedido e o botão de autorizar', () => {
     const html = paginaConsentimento(base);
     expect(html).toContain('claude.ai');
-    expect(html).toMatch(/somente leitura/i);
+    expect(html).toMatch(/consultar e alterar/i);
+    expect(html).toMatch(/apagar não tem desfazer/i);
     expect(html).toContain('Autorizar');
     expect(html).toContain('<form method="post" action="/consentimento">');
   });

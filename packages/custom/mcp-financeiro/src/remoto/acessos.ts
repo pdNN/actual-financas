@@ -279,6 +279,12 @@ export function encerrarTodos(estado: Estado, now: Date): Estado {
   return atual;
 }
 
+/** Interruptor de escrita (RF-037): liga/desliga todas as ferramentas de escrita. */
+export const escritaDesligada = (estado: Estado): Estado =>
+  estado.escritaHabilitada ? { ...estado, escritaHabilitada: false } : estado;
+export const escritaLigada = (estado: Estado): Estado =>
+  estado.escritaHabilitada ? estado : { ...estado, escritaHabilitada: true };
+
 export function encerrarPessoa(
   estado: Estado,
   pessoa: string,

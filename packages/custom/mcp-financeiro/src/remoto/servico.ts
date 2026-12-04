@@ -5,9 +5,11 @@
 import type { Express } from 'express';
 import express from 'express';
 
+import { criarInterruptorDoEstado } from '../escrita/interruptor.ts';
 import { createFinancasServer } from '../server.ts';
 import {
   envolverComRefresh,
+  esperarAbertura,
   fonteDeAberturaAssincrona,
 } from '../source-refresh.ts';
 import type { FonteComSync } from '../source-refresh.ts';
@@ -91,8 +93,10 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
   // O download do orçamento acontece em segundo plano: descoberta, registro e
   // token respondem na hora, mesmo na partida a frio.
   const iniciadoEm = agora();
+  const abertura = m.abrirOrcamento(config.actual);
+  abertura.catch(() => undefined); // o erro volta às leituras e às escritas; aqui só evitamos rejeição solta
   const fonte = fonteDeAberturaAssincrona(
-    m.abrirOrcamento(config.actual).then(aberta =>
+    abertura.then(aberta =>
       envolverComRefresh(aberta, {
         maxIdadeMs: config.syncMaxIdadeMin * 60_000,
         agora,
@@ -101,13 +105,29 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
     ),
     { esperaMaxMs: ESPERA_ABERTURA_MS },
   );
+  const interruptor = criarInterruptorDoEstado(gerenciador);
 
   const app = criarApp({
     config,
     gerenciador,
     autorizadas,
     auditoria,
-    fabricaMcp: () => createFinancasServer(fonte, { ambiente: 'remoto' }),
+    fabricaMcp: contexto =>
+      createFinancasServer(fonte, {
+        ambiente: 'remoto',
+        escrita: {
+          escritor: async () => {
+            const aberta = await esperarAbertura(abertura, ESPERA_ABERTURA_MS);
+            if (!aberta.escritor) {
+              throw new Error('escritor indisponível');
+            }
+            return aberta.escritor;
+          },
+          interruptor,
+          auditoria,
+          ...(contexto.rotulo ? { rotulo: contexto.rotulo } : {}),
+        },
+      }),
   });
   return { app, configValida: true };
 }
