@@ -1,21 +1,32 @@
 <!--
 Relatório de Impacto de Sincronização
-- Versão: 2.0.0 → 2.0.1 (CORREÇÃO)
-- Princípios modificados: nenhum. Corrige a tabela "Identidade", linha
-  "Hospedagem", que citava só a VM `e2-micro`: o serviço remoto do assistente
-  financeiro (spec 010) roda em Cloud Run com escala a zero, no mesmo projeto GCP,
-  fora da VM.
+- Versão: 2.0.1 → 2.1.0 (MENOR)
+- Princípios modificados: VIII.a — Provider de IA. O CPF que aparece na
+  descrição ou no payee de uma transação deixa de estar na lista de dados
+  proibidos e passa a poder ir para o provider de IA, inclusive o Claude Code.
+  Seguem proibidos: número de conta, número de cartão, credencial bancária,
+  token de sessão, senha e e-mail dos usuários. Entra uma salvaguarda nova: o
+  CPF NÃO DEVE ser gravado em log nem em arquivo do repositório.
 - Seções adicionadas: nenhuma.
 - Seções removidas: nenhuma.
-- Motivo: o plano da feature 010 registrou o Cloud Run como segundo alvo de
-  hospedagem (Rastreamento de Complexidade, linha 2) e prometeu esta correção. É
-  esclarecimento de texto: o princípio V já manda trabalho que não é o Actual
-  rodar fora da VM, e a restrição de custo (free tier / teto decidido pelo Pedro)
-  continua valendo.
-- Propagação: nenhuma (CLAUDE.md e AGENTS.md já descrevem o serviço remoto).
-- Pendências: nenhuma.
+- Classificação: MENOR. Relaxa um item da lista de proibições de VIII.a sem
+  remover o princípio nem redefinir VIII.b; a regra continua estreita e a
+  salvaguarda de log foi acrescentada.
+- Motivo (decisão do dono do projeto, Pedro, 2026-10-25): na prática, o payee de
+  entradas por Pix costuma ser só o CPF de quem pagou. Mascarado, o Claude não
+  distingue salário de transferência, o que impede classificar receita e calcular
+  a sobra (spec 005). O Pedro aceita que o CPF vá ao provider de IA para isso.
+- Propagação: CLAUDE.md e AGENTS.md (tabela "Privacidade — IA");
+  specs/000-produto/spec.md (RF-011); spec 005 (RF-012 e mascaramento de CPF em
+  mask-pii.ts e hook-mask.ts, a remover na própria spec 005).
+- Pendências: TODO(INFRA): infra/README.md ainda diz, na linha do
+  Anthropic/Claude, que CPF/CNPJ são mascarados antes de chegar ao Claude. Deve
+  ser corrigido no mesmo momento em que o mascaramento de CPF for removido do
+  código (fora do escopo desta emenda, que não toca em infra/).
 
 Histórico anterior
+- 2.0.0 → 2.0.1 (CORREÇÃO): Identidade/Hospedagem — Cloud Run como segundo alvo
+  (serviço remoto MCP, spec 010), fora da VM e2-micro (PR #21).
 - 1.1.0 → 2.0.0: III — Determinístico antes de IA. A IA pode gravar sem confirmação,
   limiar, teto nem desfazer impostos pelo sistema, com quatro salvaguardas e riscos
   aceitos como regra do projeto (PR #17).
@@ -219,9 +230,19 @@ foi o erro da versão 1.0.0 desta constituição.
 **PODE** ser enviado:
 descrição da transação, valor, data, nome da categoria, nome do payee.
 
+**PODE**, também, o CPF quando ele aparece na descrição ou no payee de uma
+transação. O banco costuma identificar quem pagou ou recebeu um Pix só pelo CPF,
+e sem ele não dá para distinguir salário de transferência.
+
 **NÃO DEVE** ser enviado, nunca:
-número de conta, número de cartão, CPF, credencial bancária, token de sessão,
-senha, e-mail dos usuários.
+número de conta, número de cartão, credencial bancária, token de sessão, senha,
+e-mail dos usuários.
+
+**Salvaguardas do CPF**: ele NÃO DEVE ser gravado em log, nem em arquivo do
+repositório (código, teste, fixture, documentação, spec); NÃO DEVE ser enviado
+como atributo cadastral dos usuários. Só circula como parte do texto da
+transação. Dados reais do casal nunca entram como fixture: o CPF de teste é
+sempre fictício.
 
 A regra aqui é estreita de propósito: o provider de IA não precisa saber de quem
 é a conta para adivinhar uma categoria.
@@ -311,4 +332,4 @@ fragmentaria a fonte de verdade.
   avaliada e rejeitada. Violação não justificada bloqueia a implementação.
 - Quem aprova spec, plano e emendas: Pedro.
 
-**Versão**: 2.0.1 | **Ratificada em**: 2026-08-09 | **Última emenda**: 2026-12-04
+**Versão**: 2.1.0 | **Ratificada em**: 2026-08-09 | **Última emenda**: 2026-12-04
