@@ -34,6 +34,7 @@ export function cabecalhosDePagina(
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
+    'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet',
     'Content-Security-Policy': [
       "default-src 'none'",
       "style-src 'unsafe-inline'",
@@ -67,7 +68,7 @@ button{margin-top:20px;padding:12px 20px;font-size:1rem;border:0;border-radius:8
 .aviso{font-size:.9rem;opacity:.8}`;
 
 function moldura(titulo: string, corpo: string): string {
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escaparHtml(titulo)}</title><style>${ESTILO}</style></head><body>${corpo}</body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escaparHtml(titulo)}</title><style>${ESTILO}</style></head><body>${corpo}</body></html>`;
 }
 
 export type DadosConsentimento = {

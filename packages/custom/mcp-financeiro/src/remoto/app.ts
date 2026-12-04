@@ -129,14 +129,22 @@ export function criarApp(deps: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
 
-  // Cabeçalhos de toda resposta.
+  // Cabeçalhos de toda resposta (inclui noindex: serviço privado, não indexar).
   app.use((_req, res, next) => {
     res.set({
       'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
+      'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet',
     });
     next();
+  });
+
+  app.get('/robots.txt', (_req, res) => {
+    res
+      .status(200)
+      .type('text/plain; charset=utf-8')
+      .send('User-agent: *\nDisallow: /\n');
   });
 
   app.get('/saude', (_req, res) => {

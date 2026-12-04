@@ -3,19 +3,26 @@
 	email pedrolucho02@gmail.com
 }
 
-# Replace with your actual domain or DuckDNS subdomain
-# For DuckDNS: actual-financas.duckdns.org
-# For custom domain: finance.yourdomain.com
+# Hosts do Actual (VM). O MCP remoto fica em mcp.actual-financas.fglivraria.com
+# (Cloud Run domain mapping) — não adicione esse host aqui.
 actual-financas.fglivraria.com, actual-financas.duckdns.org {
+	# Bloqueia crawlers: orçamento privado, não deve aparecer no Google.
+	respond /robots.txt 200 {
+		body "User-agent: *\nDisallow: /\n"
+		close
+	}
+
 	reverse_proxy actual:5006
 
 	# Security headers + COOP/COEP for SharedArrayBuffer (required by Actual Budget)
+	# X-Robots-Tag reforça o robots.txt em respostas HTML/API (Search Console / Bing).
 	header {
 		Cross-Origin-Opener-Policy same-origin
 		Cross-Origin-Embedder-Policy require-corp
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
+		X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
 		-Server
 	}
 
