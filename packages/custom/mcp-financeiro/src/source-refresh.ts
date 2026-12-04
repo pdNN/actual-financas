@@ -8,20 +8,29 @@ import type { BudgetSource } from './source.ts';
 
 export type FonteComSync = BudgetSource & {
   sync(): Promise<void>;
+  /** Spec 012: runBankSync + sync do orçamento. */
+  sincronizarBancos?(): Promise<void>;
   escritor?: Escritor;
+  fases_ms?: { preparo: number; recebimento: number; total: number };
 };
 
-/** Espera `promessa` por no máximo `esperaMaxMs`; passado disso, "orçamento carregando". */
+export type EsperarAberturaOpcoes = {
+  /** Se a espera estourar e houver erro de tentativa anterior, propaga esse erro (012). */
+  ultimoErro?: () => Error | undefined;
+};
+
+/** Espera `promessa` por no máximo `esperaMaxMs`; passado disso, último erro ou "carregando". */
 export async function esperarAbertura<T>(
   promessa: Promise<T>,
   esperaMaxMs: number,
+  opcoes: EsperarAberturaOpcoes = {},
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limite = new Promise<never>((_, rejeitar) => {
-    timer = setTimeout(
-      () => rejeitar(new OrcamentoCarregandoError()),
-      esperaMaxMs,
-    );
+    timer = setTimeout(() => {
+      const anterior = opcoes.ultimoErro?.();
+      rejeitar(anterior ?? new OrcamentoCarregandoError());
+    }, esperaMaxMs);
   });
   try {
     return await Promise.race([promessa, limite]);
@@ -99,11 +108,11 @@ export function envolverComRefresh(
 
 /**
  * As leituras esperam a abertura terminar, por no máximo `esperaMaxMs`; passado
- * disso respondem "carregando" e a abertura segue em segundo plano.
+ * disso respondem o último erro (012) ou "carregando", e a abertura segue.
  */
 export function fonteDeAberturaAssincrona(
   abertura: Promise<BudgetSource>,
-  opcoes: { esperaMaxMs: number },
+  opcoes: { esperaMaxMs: number; ultimoErro?: () => Error | undefined },
 ): BudgetSource {
   let aberta: BudgetSource | null = null;
   abertura.then(
@@ -117,18 +126,9 @@ export function fonteDeAberturaAssincrona(
     if (aberta) {
       return aberta;
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const limite = new Promise<never>((_, rejeitar) => {
-      timer = setTimeout(
-        () => rejeitar(new OrcamentoCarregandoError()),
-        opcoes.esperaMaxMs,
-      );
+    return esperarAbertura(abertura, opcoes.esperaMaxMs, {
+      ultimoErro: opcoes.ultimoErro,
     });
-    try {
-      return await Promise.race([abertura, limite]);
-    } finally {
-      clearTimeout(timer);
-    }
   };
 
   return {

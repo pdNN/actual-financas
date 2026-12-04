@@ -10,14 +10,14 @@
 
 ## Fase 1 — Setup
 
-- [ ] T001 Registrar as variáveis novas (`SINCRONIZADOR_EMAIL`, `SYNC_BANCOS_ATIVA`, `SYNC_BANCOS_INTERVALO_MIN`, `SYNC_BANCOS_ALERTA_HORAS`) com teste de validação e padrões em `SRC/remoto/config.test.ts` e `SRC/remoto/config.ts`
+- [x] T001 Registrar as variáveis novas (`SINCRONIZADOR_EMAIL`, `SYNC_BANCOS_ATIVA`, `SYNC_BANCOS_INTERVALO_MIN`, `SYNC_BANCOS_ALERTA_HORAS`) com teste de validação e padrões em `SRC/remoto/config.test.ts` e `SRC/remoto/config.ts`
 
 ## Fase 2 — Fundação
 
-- [ ] T002 [P] Teste: evento `sync_bancos`, campos `fases_ms`, `origem`, `tentativa` aceitos; campo extra descartado; injeção (e-mail, token, valores) não aparece, em `SRC/remoto/auditoria.test.ts`
-- [ ] T003 Implementar os campos e o evento novos em `SRC/remoto/auditoria.ts` e acrescentar ao contrato `specs/010-acesso-remoto-mcp/contracts/auditoria.md` (remissão para `contracts/auditoria-e-resposta.md`)
-- [ ] T004 [P] Teste: `sincronizacaoBancos` opcional no estado (ausente, válido, inválido) e preservado numa gravação de acesso, em `SRC/remoto/acessos.test.ts`
-- [ ] T005 Campo opcional `sincronizacaoBancos` no esquema do estado em `SRC/remoto/acessos.ts`
+- [x] T002 [P] Teste: evento `sync_bancos`, campos `fases_ms`, `origem`, `tentativa` aceitos; campo extra descartado; injeção (e-mail, token, valores) não aparece, em `SRC/remoto/auditoria.test.ts`
+- [x] T003 Implementar os campos e o evento novos em `SRC/remoto/auditoria.ts` e acrescentar ao contrato `specs/010-acesso-remoto-mcp/contracts/auditoria.md` (remissão para `contracts/auditoria-e-resposta.md`)
+- [x] T004 [P] Teste: `sincronizacaoBancos` opcional no estado (ausente, válido, inválido) e preservado numa gravação de acesso, em `SRC/remoto/acessos.test.ts`
+- [x] T005 Campo opcional `sincronizacaoBancos` no esquema do estado em `SRC/remoto/acessos.ts`
 
 ## Fase 3 — História 1: primeira pergunta em segundos (P1) 🎯 MVP
 
@@ -25,15 +25,15 @@
 
 ### Testes
 
-- [ ] T006 [P] [US1] Teste da sonda `/pronto` (segura até assentar, 200 em sucesso e em erro, teto de 15 s, 200 imediato com configuração inválida) em `SRC/remoto/pronto.test.ts`
-- [ ] T007 [P] [US1] Teste das fases cronometradas e da limpeza (`shutdown`) quando o download falha em `SRC/source.test.ts` (novo)
+- [x] T006 [P] [US1] Teste da sonda `/pronto` (segura até assentar, 200 em sucesso e em erro, teto de 15 s, 200 imediato com configuração inválida) em `SRC/remoto/pronto.test.ts`
+- [x] T007 [P] [US1] Teste das fases cronometradas e da limpeza (`shutdown`) quando o download falha em `SRC/source.test.ts` (novo)
 
 ### Implementação
 
-- [ ] T008 [P] [US1] `SRC/remoto/pronto.ts`: sonda que espera a abertura assentar por no máximo 15 s
-- [ ] T009 [US1] `SRC/source.ts`: cronometrar `preparo` e `recebimento`, devolver `fases_ms`; em falha, desligar o cliente antes de propagar o erro
-- [ ] T010 [US1] `SRC/remoto/app.ts` e `SRC/remoto/servico.ts`: rota `GET /pronto` antes da autenticação; `orcamento_aberto` com `fases_ms` (a `subida` vem de `process.uptime()` na partida)
-- [ ] T011 [US1] `infra/mcp-remoto.tf`: `startup_probe` HTTP em `/pronto` (timeout 20 s, período 30 s, 3 falhas); sem mudar tamanho nem mínimo de instâncias
+- [x] T008 [P] [US1] `SRC/remoto/pronto.ts`: sonda que espera a abertura assentar por no máximo 15 s
+- [x] T009 [US1] `SRC/source.ts`: cronometrar `preparo` e `recebimento`, devolver `fases_ms`; em falha, desligar o cliente antes de propagar o erro
+- [x] T010 [US1] `SRC/remoto/app.ts` e `SRC/remoto/servico.ts`: rota `GET /pronto` antes da autenticação; `orcamento_aberto` com `fases_ms` (a `subida` vem de `process.uptime()` na partida)
+- [x] T011 [US1] `infra/mcp-remoto.tf`: `startup_probe` HTTP em `/pronto` (timeout 20 s, período 30 s, 3 falhas); sem mudar tamanho nem mínimo de instâncias
 
 **Checkpoint**: abertura com CPU durante a subida; fases medidas na telemetria.
 
@@ -41,13 +41,13 @@
 
 ### Testes
 
-- [ ] T012 [P] [US2] Teste de `abrirComRetentativas` (sucesso direto; esperas 5/10/20/40/60/60 s com relógio falso; nunca rejeita; último erro exposto; callback por tentativa; para ao ter sucesso) em `SRC/abertura-resiliente.test.ts`
-- [ ] T013 [P] [US2] Teste de integração: Actual falha 2 vezes e volta; a consulta seguinte funciona sem reiniciar; quem espera além do limite recebe o último erro (ou "carregando" se ainda não houve) em `SRC/remoto/servidor-remoto.smoke.test.ts`
+- [x] T012 [P] [US2] Teste de `abrirComRetentativas` (sucesso direto; esperas 5/10/20/40/60/60 s com relógio falso; nunca rejeita; último erro exposto; callback por tentativa; para ao ter sucesso) em `SRC/abertura-resiliente.test.ts`
+- [x] T013 [P] [US2] Teste de integração: Actual falha 2 vezes e volta; a consulta seguinte funciona sem reiniciar; quem espera além do limite recebe o último erro (ou "carregando" se ainda não houve) em `SRC/remoto/servidor-remoto.smoke.test.ts`
 
 ### Implementação
 
-- [ ] T014 [US2] `SRC/abertura-resiliente.ts`
-- [ ] T015 [US2] `SRC/remoto/servico.ts` e `SRC/source-refresh.ts`: usar a abertura resiliente; `esperarAbertura` devolve o último erro quando houver; auditar cada tentativa (`orcamento_aberto` com `tentativa`)
+- [x] T014 [US2] `SRC/abertura-resiliente.ts`
+- [x] T015 [US2] `SRC/remoto/servico.ts` e `SRC/source-refresh.ts`: usar a abertura resiliente; `esperarAbertura` devolve o último erro quando houver; auditar cada tentativa (`orcamento_aberto` com `tentativa`)
 
 **Checkpoint**: um Actual que cai e volta não exige reiniciar o serviço.
 

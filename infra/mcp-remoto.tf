@@ -282,7 +282,8 @@ resource "google_cloud_run_v2_service" "mcp" {
 
   template {
     service_account                  = google_service_account.mcp_runtime.email
-    timeout                          = "60s"
+    # 012: sync de bancos dentro da req do Scheduler pode passar de 60 s.
+    timeout                          = "300s"
     max_instance_request_concurrency = 8
 
     # No máximo UMA instância: limita custo e memória e permite manter o cache
@@ -322,6 +323,18 @@ resource "google_cloud_run_v2_service" "mcp" {
       volume_mounts {
         name       = "segredos"
         mount_path = "/segredos"
+      }
+
+      # 012: segura a instância com CPU (e boost) até a abertura assentar.
+      startup_probe {
+        http_get {
+          path = "/pronto"
+          port = 8080
+        }
+        initial_delay_seconds = 0
+        timeout_seconds       = 20
+        period_seconds        = 30
+        failure_threshold     = 3
       }
 
       env {

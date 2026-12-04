@@ -27,6 +27,7 @@ import {
   paginaConsentimento,
   paginaErro,
 } from './paginas.ts';
+import { aguardarPronto } from './pronto.ts';
 import { deriveKey } from './tokens.ts';
 
 export type AppDeps = {
@@ -38,6 +39,11 @@ export type AppDeps = {
   agora?: () => Date;
   fetchImpl?: typeof fetch;
   regras?: Regras;
+  /**
+   * Promessa da abertura do orçamento (assenta em ok ou erro). Usada pela
+   * sonda `/pronto` (spec 012). Se ausente, `/pronto` responde 200 na hora.
+   */
+  abertura?: Promise<unknown>;
 };
 
 function cookieDe(req: Request, nome: string): string | undefined {
@@ -149,6 +155,14 @@ export function criarApp(deps: AppDeps): Express {
 
   app.get('/saude', (_req, res) => {
     res.json({ ok: true });
+  });
+
+  // Sonda de inicialização (012): antes de qualquer autenticação; 200 sempre.
+  app.get('/pronto', async (_req, res) => {
+    const r = await aguardarPronto({
+      abertura: deps.abertura ?? Promise.resolve(null),
+    });
+    res.status(r.status).json({ ok: true });
   });
 
   // Tudo abaixo não é cacheado.

@@ -5,6 +5,7 @@
 import type { Express } from 'express';
 import express from 'express';
 
+import { abrirComRetentativas } from '../abertura-resiliente.ts';
 import { diagnosticoErro } from '../erros.ts';
 import { criarInterruptorDoEstado } from '../escrita/interruptor.ts';
 import { createFinancasServer } from '../server.ts';
@@ -40,6 +41,10 @@ export type MontagemServico = {
   /** Para teste: não fala com o GCS. */
   estadoEmMemoria?: boolean;
   escrever?: (linha: string) => void;
+  /** Para teste: esperas entre retentativas de abertura (012). */
+  esperasAberturaMs?: readonly number[];
+  /** Para teste: teto de espera nas leituras enquanto a abertura roda. */
+  esperaAberturaMs?: number;
 };
 
 export type ServicoRemoto = {
@@ -52,8 +57,9 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
   const resultado = loadConfig(m.env);
 
   if (!resultado.ok) {
-    // Falha fechada: sobe só com /saude (o Cloud Run precisa de um processo vivo
-    // para mostrar o erro) e recusa todo o resto. Registra só o NOME da variável.
+    // Falha fechada: sobe só com /saude e /pronto (o Cloud Run precisa de um
+    // processo vivo para mostrar o erro) e recusa todo o resto. Registra só o
+    // NOME da variável.
     for (const variavel of resultado.falhas) {
       auditoria.registrar({
         evento: 'configuracao_invalida',
@@ -66,6 +72,10 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
     app.get('/saude', (_req, res) => {
       res.json({ ok: true });
     });
+    // Config inválida: /pronto 200 imediato (012 T006) para a sonda não travar.
+    app.get('/pronto', (_req, res) => {
+      res.status(200).json({ ok: true });
+    });
     app.use((_req, res) => {
       res.status(503).json({ error: 'service_unavailable' });
     });
@@ -74,6 +84,8 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
 
   const { config } = resultado;
   const agora = () => Date.now();
+  // Uptime no início desta montagem ≈ "subida" (012).
+  const subidaMs = Math.round(process.uptime() * 1000);
 
   const store: EstadoStore = m.estadoEmMemoria
     ? criarEstadoEmMemoria()
@@ -91,26 +103,50 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
     agora,
   });
 
-  // O download do orçamento acontece em segundo plano: descoberta, registro e
-  // token respondem na hora, mesmo na partida a frio.
+  // O download do orçamento acontece em segundo plano com retentativas (012):
+  // descoberta, registro e token respondem na hora, mesmo na partida a frio.
   const iniciadoEm = agora();
-  const abertura = m.abrirOrcamento(config.actual);
-  // O erro volta às leituras e às escritas; aqui registramos o resultado da abertura (telemetria).
-  abertura.then(
-    () =>
-      auditoria.registrar({
-        evento: 'orcamento_aberto',
-        resultado: 'ok',
-        duracao_ms: agora() - iniciadoEm,
-      }),
-    (erro: unknown) =>
-      auditoria.registrar({
-        evento: 'orcamento_aberto',
-        resultado: 'erro',
-        duracao_ms: agora() - iniciadoEm,
-        erro: diagnosticoErro(erro),
-      }),
-  );
+  let tentativaAtual = 0;
+  const esperaLeituraMs = m.esperaAberturaMs ?? ESPERA_ABERTURA_MS;
+  const abertura = abrirComRetentativas({
+    abrir: async () => {
+      const tentativaInicio = agora();
+      const n = tentativaAtual;
+      try {
+        const aberta = await m.abrirOrcamento(config.actual);
+        auditoria.registrar({
+          evento: 'orcamento_aberto',
+          resultado: 'ok',
+          duracao_ms: agora() - tentativaInicio,
+          tentativa: n,
+          fases_ms: {
+            subida: subidaMs,
+            preparo: aberta.fases_ms?.preparo ?? 0,
+            recebimento: aberta.fases_ms?.recebimento ?? 0,
+            total:
+              subidaMs +
+              (aberta.fases_ms?.preparo ?? 0) +
+              (aberta.fases_ms?.recebimento ?? 0),
+          },
+        });
+        return aberta;
+      } catch (erro) {
+        auditoria.registrar({
+          evento: 'orcamento_aberto',
+          resultado: 'erro',
+          duracao_ms: agora() - tentativaInicio,
+          tentativa: n,
+          erro: diagnosticoErro(erro),
+        });
+        throw erro;
+      }
+    },
+    aoTentar: n => {
+      tentativaAtual = n;
+    },
+    ...(m.esperasAberturaMs ? { esperasMs: m.esperasAberturaMs } : {}),
+  });
+
   const fonte = fonteDeAberturaAssincrona(
     abertura.then(aberta =>
       envolverComRefresh(aberta, {
@@ -126,7 +162,10 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
           }),
       }),
     ),
-    { esperaMaxMs: ESPERA_ABERTURA_MS },
+    {
+      esperaMaxMs: esperaLeituraMs,
+      ultimoErro: () => abertura.ultimoErro(),
+    },
   );
   const interruptor = criarInterruptorDoEstado(gerenciador);
 
@@ -135,6 +174,7 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
     gerenciador,
     autorizadas,
     auditoria,
+    abertura,
     fabricaMcp: contexto =>
       createFinancasServer(fonte, {
         ambiente: 'remoto',
@@ -147,7 +187,9 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
           }),
         escrita: {
           escritor: async () => {
-            const aberta = await esperarAbertura(abertura, ESPERA_ABERTURA_MS);
+            const aberta = await esperarAbertura(abertura, esperaLeituraMs, {
+              ultimoErro: () => abertura.ultimoErro(),
+            });
             if (!aberta.escritor) {
               throw new Error('escritor indisponível');
             }

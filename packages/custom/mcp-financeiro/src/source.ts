@@ -25,6 +25,12 @@ export type CategoryItem = {
   isIncome: boolean;
 };
 
+export type FasesAberturaMs = {
+  preparo: number;
+  recebimento: number;
+  total: number;
+};
+
 export type BudgetSource = {
   loadTransactions(range: { start: string; end: string }): Promise<TxRow[]>;
   listAccounts(): Promise<AccountItem[]>;
@@ -75,18 +81,47 @@ export function toTxRow(row: AqlRow): TxRow {
   };
 }
 
+export type OrcamentoAberto = BudgetSource & {
+  sync(): Promise<void>;
+  /** Sincroniza bancos (runBankSync) e em seguida o orçamento (sync). Spec 012. */
+  sincronizarBancos(): Promise<void>;
+  escritor: Escritor;
+  fases_ms: FasesAberturaMs;
+};
+
 export async function openBudget(
   config: SourceConfig,
-): Promise<BudgetSource & { sync(): Promise<void>; escritor: Escritor }> {
-  await actual.init({
-    dataDir: config.dataDir,
-    serverURL: config.url,
-    sessionToken: config.token,
-  });
-  await actual.downloadBudget(
-    config.syncId,
-    config.budgetPassword ? { password: config.budgetPassword } : undefined,
-  );
+): Promise<OrcamentoAberto> {
+  const t0 = Date.now();
+  let tAposPreparo = t0;
+  try {
+    await actual.init({
+      dataDir: config.dataDir,
+      serverURL: config.url,
+      sessionToken: config.token,
+    });
+    tAposPreparo = Date.now();
+    await actual.downloadBudget(
+      config.syncId,
+      config.budgetPassword ? { password: config.budgetPassword } : undefined,
+    );
+  } catch (erro) {
+    // Cliente pode ter ficado a meio: desliga antes de propagar (012, R-2).
+    try {
+      await actual.shutdown();
+    } catch {
+      // ignora falha na limpeza; o erro original importa mais
+    }
+    throw erro;
+  }
+  const tFim = Date.now();
+  const preparo = Math.max(0, tAposPreparo - t0);
+  const recebimento = Math.max(0, tFim - tAposPreparo);
+  const fases_ms: FasesAberturaMs = {
+    preparo,
+    recebimento,
+    total: preparo + recebimento,
+  };
 
   // Consultas que o escritor usa para medir o risco (ids, conciliação, histórico).
   const consultas = {
@@ -129,8 +164,14 @@ export async function openBudget(
 
   return {
     escritor: criarEscritorActual(actual as unknown as ApiEscrita, consultas),
+    fases_ms,
 
     async sync() {
+      await actual.sync();
+    },
+
+    async sincronizarBancos() {
+      await actual.runBankSync();
       await actual.sync();
     },
 

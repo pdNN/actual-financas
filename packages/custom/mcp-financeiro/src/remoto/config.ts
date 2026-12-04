@@ -33,6 +33,14 @@ export type Config = {
   syncMaxIdadeMin: number;
   limiteConsultasPorMin: number;
   limiteFalhasPorMin: number;
+  /** E-mail da conta de serviço do agendador; ausente = rota /interno desligada. */
+  sincronizadorEmail?: string;
+  /** Interruptor da sincronização agendada com bancos (padrão: true). */
+  syncBancosAtiva: boolean;
+  /** Intervalo mínimo entre sincronizações, em minutos (padrão: 120). */
+  syncBancosIntervaloMin: number;
+  /** Horas sem sucesso antes do aviso de defasagem (padrão: 12). */
+  syncBancosAlertaHoras: number;
 };
 
 export type ConfigResult =
@@ -123,6 +131,27 @@ export function loadConfig(env: Env): ConfigResult {
   const syncMaxIdadeMin = inteiro('SYNC_MAX_IDADE_MIN', 5);
   const limiteConsultasPorMin = inteiro('LIMITE_CONSULTAS_POR_MIN', 60);
   const limiteFalhasPorMin = inteiro('LIMITE_FALHAS_POR_MIN', 10);
+  const syncBancosIntervaloMin = inteiro('SYNC_BANCOS_INTERVALO_MIN', 120);
+  const syncBancosAlertaHoras = inteiro('SYNC_BANCOS_ALERTA_HORAS', 12);
+
+  const syncAtivaBruto = env.SYNC_BANCOS_ATIVA;
+  let syncBancosAtiva = true;
+  if (syncAtivaBruto !== undefined && syncAtivaBruto.trim() !== '') {
+    const normalizado = syncAtivaBruto.trim().toLowerCase();
+    if (normalizado === 'true' || normalizado === '1') {
+      syncBancosAtiva = true;
+    } else if (normalizado === 'false' || normalizado === '0') {
+      syncBancosAtiva = false;
+    } else {
+      falha('SYNC_BANCOS_ATIVA');
+    }
+  }
+
+  const sincronizadorEmailBruto = env.SINCRONIZADOR_EMAIL?.trim();
+  const sincronizadorEmail =
+    sincronizadorEmailBruto && sincronizadorEmailBruto !== ''
+      ? sincronizadorEmailBruto
+      : undefined;
 
   if (falhas.length > 0) return { ok: false, falhas };
 
@@ -150,6 +179,10 @@ export function loadConfig(env: Env): ConfigResult {
       syncMaxIdadeMin,
       limiteConsultasPorMin,
       limiteFalhasPorMin,
+      ...(sincronizadorEmail ? { sincronizadorEmail } : {}),
+      syncBancosAtiva,
+      syncBancosIntervaloMin,
+      syncBancosAlertaHoras,
     },
   };
 }

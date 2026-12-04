@@ -48,14 +48,24 @@ const acessoSchema = z.object({
   rotacionadoEm: z.string(),
 });
 
+const sincronizacaoBancosSchema = z.object({
+  ultimaTentativaEm: z.string(),
+  resultado: z.enum(['ok', 'erro']),
+  ultimoSucessoEm: z.string().nullable(),
+  origem: z.literal('agendada'),
+  duracaoMs: z.number().int().nonnegative(),
+});
+
 const estadoSchema = z.object({
   versao: z.literal(1),
   revogadoAntesDe: z.string().nullable().default(null),
   escritaHabilitada: z.boolean().default(true),
   acessos: z.record(z.string(), acessoSchema).default({}),
+  sincronizacaoBancos: sincronizacaoBancosSchema.optional(),
 });
 
 export type Acesso = z.infer<typeof acessoSchema>;
+export type SincronizacaoBancos = z.infer<typeof sincronizacaoBancosSchema>;
 export type Estado = z.infer<typeof estadoSchema>;
 
 export const estadoVazio = (): Estado => ({
