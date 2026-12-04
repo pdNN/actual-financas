@@ -1,30 +1,24 @@
 <!--
 Relatório de Impacto de Sincronização
-- Versão: 1.1.0 → 2.0.0 (MAIOR)
-- Princípios modificados: III — Determinístico antes de IA. Deixa de proibir que a
-  IA grave sem confirmação do usuário ou sem confiança acima de um limiar. Passa a
-  tratar a IA como colaboradora com autonomia, sob comando do Pedro, com um mínimo
-  de salvaguardas testáveis: identidade, auditoria com origem, backup e risco
-  informado. Permanecem: a ordem regras nativas → cache → IA (é de custo, não de
-  desconfiança), a realimentação da camada determinística e a taxa de acionamento
-  observável. A redefinição é incompatível com o texto anterior (uma proibição cai),
-  por isso MAIOR.
+- Versão: 2.0.0 → 2.0.1 (CORREÇÃO)
+- Princípios modificados: nenhum. Corrige a tabela "Identidade", linha
+  "Hospedagem", que citava só a VM `e2-micro`: o serviço remoto do assistente
+  financeiro (spec 010) roda em Cloud Run com escala a zero, no mesmo projeto GCP,
+  fora da VM.
 - Seções adicionadas: nenhuma.
 - Seções removidas: nenhuma.
-- Motivo: decisão do Pedro em 2026-10-25 — o MCP financeiro passa a escrever no
-  Actual (categorizar, lançar, editar, apagar) com a avaliação de risco a cargo da
-  IA e sem travas no servidor, e a classificação em geral pode contar com a IA.
-  "Confio bastante na IA, temos backup, eu que comando." A constituição deve refletir
-  isso em vez de exigir exceção a cada feature.
-- Riscos aceitos pelo Pedro, agora como regra do projeto: injeção por texto de
-  extrato (o servidor não a impede), operações irreversíveis sem função de desfazer, e
-  dano de um acesso comprometido. A rede de segurança é o backup diário.
-- Propagação: CLAUDE.md (Regra número 3), AGENTS.md (§10) e
-  .specify/templates/plan-template.md (item III da Verificação da Constituição).
-- Pendências: nenhuma na constituição. A spec `010-acesso-remoto-mcp` libera a fase
-  de escrita (História 4) após o merge desta emenda.
+- Motivo: o plano da feature 010 registrou o Cloud Run como segundo alvo de
+  hospedagem (Rastreamento de Complexidade, linha 2) e prometeu esta correção. É
+  esclarecimento de texto: o princípio V já manda trabalho que não é o Actual
+  rodar fora da VM, e a restrição de custo (free tier / teto decidido pelo Pedro)
+  continua valendo.
+- Propagação: nenhuma (CLAUDE.md e AGENTS.md já descrevem o serviço remoto).
+- Pendências: nenhuma.
 
 Histórico anterior
+- 1.1.0 → 2.0.0: III — Determinístico antes de IA. A IA pode gravar sem confirmação,
+  limiar, teto nem desfazer impostos pelo sistema, com quatro salvaguardas e riscos
+  aceitos como regra do projeto (PR #17).
 - 1.0.0 → 1.1.0: VIII — Privacidade explícita passa a distinguir "provider de IA"
   de "agregador de Open Finance regulado". Propagação: CLAUDE.md e AGENTS.md (§10).
 - (inexistente) → 1.0.0: ratificação inicial. Princípios I a VIII. Consolidou e
@@ -41,14 +35,14 @@ tarefas — nunca se dilui, reinterpreta ou ignora silenciosamente um princípio
 
 ## Identidade
 
-| Chave              | Valor                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| **O que é**        | Sistema de finanças pessoais do Pedro e da Julia (casal)                                                     |
-| **Base**           | Fork de [actualbudget/actual](https://github.com/actualbudget/actual), a partir da v26.3.0                   |
-| **Licença**        | MIT (herdada do upstream)                                                                                    |
-| **Moeda / locale** | BRL, pt-BR                                                                                                   |
-| **Stack**          | Monorepo TypeScript (Yarn 4 workspaces), React 19, Express, SQLite                                           |
-| **Hospedagem**     | GCP Compute Engine `e2-micro` (free tier), projeto `actual-financas`, SQLite local, Caddy com TLS automático |
+| Chave              | Valor                                                                                                                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **O que é**        | Sistema de finanças pessoais do Pedro e da Julia (casal)                                                                                                                                                               |
+| **Base**           | Fork de [actualbudget/actual](https://github.com/actualbudget/actual), a partir da v26.3.0                                                                                                                             |
+| **Licença**        | MIT (herdada do upstream)                                                                                                                                                                                              |
+| **Moeda / locale** | BRL, pt-BR                                                                                                                                                                                                             |
+| **Stack**          | Monorepo TypeScript (Yarn 4 workspaces), React 19, Express, SQLite                                                                                                                                                     |
+| **Hospedagem**     | GCP Compute Engine `e2-micro` (free tier), projeto `actual-financas`, SQLite local, Caddy com TLS automático. Serviço remoto do assistente financeiro (MCP): Cloud Run com escala a zero, no mesmo projeto, fora da VM |
 
 **O problema que este sistema existe para resolver**: as receitas do casal foram
 cadastradas, mas as despesas nunca. O gargalo é o **atrito de registro**, não a
@@ -317,4 +311,4 @@ fragmentaria a fonte de verdade.
   avaliada e rejeitada. Violação não justificada bloqueia a implementação.
 - Quem aprova spec, plano e emendas: Pedro.
 
-**Versão**: 2.0.0 | **Ratificada em**: 2026-08-09 | **Última emenda**: 2026-10-25
+**Versão**: 2.0.1 | **Ratificada em**: 2026-08-09 | **Última emenda**: 2026-12-04
