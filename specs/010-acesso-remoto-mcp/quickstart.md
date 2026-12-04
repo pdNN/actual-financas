@@ -34,7 +34,7 @@ printf %s "<client secret do Google>"       | gcloud secrets versions add financ
 head -c 48 /dev/urandom | base64            | gcloud secrets versions add financas-mcp-segredo        --data-file=-   # segredo mestre
 printf %s '{"pedro":"<email>","julia":"<email>"}' | gcloud secrets versions add financas-mcp-pessoas --data-file=-
 # Credenciais do Actual: leia do Chaveiro SEM ecoar na tela
-security find-generic-password -s actual-financas -a session-token -w | gcloud secrets versions add financas-mcp-actual-token --data-file=-
+security find-generic-password -s actual-financas-mcp -a session-token -w | gcloud secrets versions add financas-mcp-actual-token --data-file=-
 printf %s "<sync id>" | gcloud secrets versions add financas-mcp-actual-sync-id --data-file=-
 ```
 
