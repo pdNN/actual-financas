@@ -32,7 +32,17 @@ export async function esperarAbertura<T>(
 
 export function envolverComRefresh(
   interna: FonteComSync,
-  opcoes: { maxIdadeMs: number; agora: () => number; iniciadoEm: number },
+  opcoes: {
+    maxIdadeMs: number;
+    agora: () => number;
+    iniciadoEm: number;
+    /** Telemetria: resultado de cada sincronização (a falha continua indo à leitura). */
+    aoSincronizar?: (r: {
+      ok: boolean;
+      duracaoMs: number;
+      erro?: Error;
+    }) => void;
+  },
 ): BudgetSource {
   let ultimaSync = opcoes.iniciadoEm;
   let emAndamento: Promise<void> | null = null;
@@ -42,11 +52,26 @@ export function envolverComRefresh(
       return;
     }
     if (!emAndamento) {
+      const inicio = opcoes.agora();
       emAndamento = interna
         .sync()
-        .then(() => {
-          ultimaSync = opcoes.agora();
-        })
+        .then(
+          () => {
+            ultimaSync = opcoes.agora();
+            opcoes.aoSincronizar?.({
+              ok: true,
+              duracaoMs: opcoes.agora() - inicio,
+            });
+          },
+          (erro: unknown) => {
+            opcoes.aoSincronizar?.({
+              ok: false,
+              duracaoMs: opcoes.agora() - inicio,
+              ...(erro instanceof Error ? { erro } : {}),
+            });
+            throw erro;
+          },
+        )
         .finally(() => {
           emAndamento = null;
         });

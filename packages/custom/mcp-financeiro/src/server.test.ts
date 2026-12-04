@@ -260,3 +260,26 @@ describe('createFinancasServer — instruções e atualidade (spec 010)', () => 
     expect(await call(local, 'contas', {})).toContain('Chaveiro');
   });
 });
+
+describe('createFinancasServer — telemetria de falha', () => {
+  it('avisa o operador quando uma consulta falha, e o usuário segue vendo só a mensagem genérica', async () => {
+    const quebrada: BudgetSource = {
+      ...source,
+      listAccounts: async () => {
+        throw new Error('SQLITE_CORRUPT em /tmp/x/db.sqlite');
+      },
+    };
+    const falhas: unknown[] = [];
+    const server = createFinancasServer(quebrada, {
+      ambiente: 'remoto',
+      aoFalhar: erro => falhas.push(erro),
+    });
+    const client = new Client({ name: 'teste', version: '0.0.0' });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(a), client.connect(b)]);
+    const texto = await call(client, 'contas', {});
+    expect(texto).toBe('Falha ao consultar o orçamento do Actual.');
+    expect(falhas).toHaveLength(1);
+    expect((falhas[0] as Error).message).toContain('SQLITE_CORRUPT');
+  });
+});

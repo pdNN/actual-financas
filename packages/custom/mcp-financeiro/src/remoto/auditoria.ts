@@ -9,6 +9,9 @@ const EVENTOS = new Set([
   'acesso_expirado',
   'consulta',
   'escrita',
+  'orcamento_aberto',
+  'orcamento_sync',
+  'falha_ferramenta',
   'recusado',
   'configuracao_invalida',
   'estado_conflito',
@@ -55,6 +58,16 @@ function limparRotulo(valor: string): string {
     .slice(0, MAX_TEXTO);
 }
 
+/** Resumo de erro (vem de `diagnosticoErro`): reforço contra quebra de linha, e-mail e excesso. */
+function limparErro(valor: string): string {
+  return valor
+    .replace(/\p{Cc}/gu, ' ')
+    .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[removido]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 240);
+}
+
 /**
  * Monta uma linha JSON ou devolve `null` se o evento não obedece ao contrato.
  * A entrada é deliberadamente `Record<string, unknown>`: vem de código que pode
@@ -76,6 +89,7 @@ export function montarLinha(
     quantidade,
     risco,
     irreversivel,
+    erro,
   } = entrada;
   if (typeof evento !== 'string' || !EVENTOS.has(evento)) return null;
   if (typeof resultado !== 'string' || !RESULTADOS.has(resultado)) return null;
@@ -122,6 +136,10 @@ export function montarLinha(
   }
   if (typeof irreversivel === 'boolean') {
     linha.irreversivel = irreversivel;
+  }
+  if (typeof erro === 'string') {
+    const limpo = limparErro(erro);
+    if (limpo !== '') linha.erro = limpo;
   }
   if (typeof variavel === 'string' && /^[A-Z0-9_]{1,60}$/.test(variavel)) {
     linha.variavel = variavel;

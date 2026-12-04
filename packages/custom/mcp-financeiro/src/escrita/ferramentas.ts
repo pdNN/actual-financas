@@ -10,7 +10,7 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 
-import { describeError, InputError } from '../erros.ts';
+import { describeError, diagnosticoErro, InputError } from '../erros.ts';
 import type { Ambiente } from '../erros.ts';
 import { maskDeep, maskPii } from '../mask-pii.ts';
 import type { Auditoria } from '../remoto/auditoria.ts';
@@ -194,7 +194,11 @@ export function registrarFerramentasEscrita(
           atualizado_em: agora().toISOString(),
         });
       } catch (erro) {
-        auditar({ operacao: nome, resultado: 'erro' });
+        auditar({
+          operacao: nome,
+          resultado: 'erro',
+          erro: diagnosticoErro(erro),
+        });
         return erroResposta(describeError(erro, ambiente));
       }
     });
