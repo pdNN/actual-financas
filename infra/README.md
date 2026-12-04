@@ -216,9 +216,27 @@ O bucket tem versionamento e `prevent_destroy`: `terraform destroy` não leva os
 
 ---
 
+## Bloquear indexação no Google (Search Console)
+
+Os hosts públicos são privados (orçamento do casal). A infra já manda:
+
+| Host                                                                    | `robots.txt`              | `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` |
+| ----------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------- |
+| `actual-financas.fglivraria.com` e `actual-financas.duckdns.org`        | Caddy (`infra/Caddyfile`) | Caddy em todas as respostas                             |
+| `mcp.actual-financas.fglivraria.com` (e o `*.run.app` do mesmo serviço) | Express do MCP remoto     | middleware + páginas HTML                               |
+
+Depois do deploy, no [Google Search Console](https://search.google.com/search-console) (as propriedades já estão registradas):
+
+1. **Inspeção de URL** → cole a home (e qualquer URL que já tenha aparecido) → **Solicitar indexação** não; use **Remover URL** / **Removals** → **Remover temporariamente** (ou “Remover todas as URLs com este prefixo” na propriedade de domínio, se disponível).
+2. Confirme `https://<host>/robots.txt` → deve ser `User-agent: *` / `Disallow: /`.
+3. Confirme o cabeçalho: `curl -sI https://<host>/ | grep -i x-robots-tag`.
+4. A remoção temporária some em ~6 meses; o `robots.txt` + `noindex` é o que impede a reindexação permanente. Acompanhe **Páginas** / cobertura até zerar.
+
+Não é preciso mexer em CSP, OpenID nem OAuth do MCP — só cabeçalhos e `robots.txt`.
+
 ## Serviço remoto do assistente financeiro (Cloud Run)
 
-MCP por HTTP + OAuth (login Google) para usar o assistente do celular e de qualquer provedor de IA compatível. Roda em Cloud Run com escala a zero, **fora da VM**; é descrito em `mcp-remoto.tf` e implantado por `.github/workflows/deploy-mcp.yml`. Especificação, contratos e a primeira implantação: `specs/010-acesso-remoto-mcp/` (`quickstart.md`).
+MCP por HTTP + OAuth (login Google) para usar o assistente do celular e de qualquer provedor de IA compatível. Roda em Cloud Run com escala a zero, **fora da VM**; é descrito em `mcp-remoto.tf` e implantado por `.github/workflows/deploy-mcp.yml`. Especificação, contratos e a primeira implantação: `specs/010-acesso-remoto-mcp/` (`quickstart.md`). Domínio público: `mcp.actual-financas.fglivraria.com` (`mcp_dominio` no `terraform.tfvars`).
 
 ### Encerrar acessos (emergência)
 

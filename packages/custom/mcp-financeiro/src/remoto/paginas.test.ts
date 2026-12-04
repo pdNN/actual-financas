@@ -59,17 +59,24 @@ describe('paginaConsentimento', () => {
   it('não carrega script nenhum', () => {
     expect(paginaConsentimento(base)).not.toMatch(/<script/i);
   });
+
+  it('pede noindex no HTML (páginas de login/consentimento)', () => {
+    expect(paginaConsentimento(base)).toContain(
+      '<meta name="robots" content="noindex,nofollow">',
+    );
+  });
 });
 
 describe('paginaErro', () => {
   it('mostra só a mensagem recebida, escapada', () => {
     const html = paginaErro('Esta conta <b>não</b> tem acesso.');
     expect(html).toContain('Esta conta &lt;b&gt;não&lt;/b&gt; tem acesso.');
+    expect(html).toContain('<meta name="robots" content="noindex,nofollow">');
   });
 });
 
 describe('cabecalhosDePagina', () => {
-  it('CSP restritiva, sem enquadramento, sem cache', () => {
+  it('CSP restritiva, sem enquadramento, sem cache, com noindex', () => {
     const h = cabecalhosDePagina();
     expect(h['Content-Security-Policy']).toContain("default-src 'none'");
     expect(h['Content-Security-Policy']).toContain("frame-ancestors 'none'");
@@ -77,6 +84,7 @@ describe('cabecalhosDePagina', () => {
     expect(h['Cache-Control']).toBe('no-store');
     expect(h['Referrer-Policy']).toBe('no-referrer');
     expect(h['X-Content-Type-Options']).toBe('nosniff');
+    expect(h['X-Robots-Tag']).toBe('noindex, nofollow, noarchive, nosnippet');
   });
 
   it('form-action inclui a origem do retorno (o Chrome aplica a regra ao redirecionamento)', () => {

@@ -18,10 +18,11 @@ afterEach(async () => {
 const SEGREDOS = ['TOKEN-SECRETO-DO-ACTUAL', 'SEGREDO-GOOGLE'];
 
 describe('cabeçalhos', () => {
-  it('toda resposta leva HSTS, nosniff e referrer-policy; rotas de OAuth e /mcp não são cacheadas', async () => {
+  it('toda resposta leva HSTS, nosniff, referrer-policy e X-Robots-Tag; rotas de OAuth e /mcp não são cacheadas', async () => {
     s = await subirServico();
     for (const [caminho, init] of [
       ['/saude', {}],
+      ['/robots.txt', {}],
       ['/.well-known/oauth-authorization-server', {}],
       [
         '/mcp',
@@ -37,10 +38,21 @@ describe('cabeçalhos', () => {
       expect(r.headers.get('strict-transport-security')).toContain('max-age=');
       expect(r.headers.get('x-content-type-options')).toBe('nosniff');
       expect(r.headers.get('referrer-policy')).toBe('no-referrer');
-      if (caminho !== '/saude') {
+      expect(r.headers.get('x-robots-tag')).toBe(
+        'noindex, nofollow, noarchive, nosnippet',
+      );
+      if (caminho !== '/saude' && caminho !== '/robots.txt') {
         expect(r.headers.get('cache-control')).toContain('no-store');
       }
     }
+  });
+
+  it('/robots.txt bloqueia todos os crawlers', async () => {
+    s = await subirServico();
+    const r = await fetch(`${s.url}/robots.txt`);
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-type')).toMatch(/text\/plain/);
+    expect(await r.text()).toBe('User-agent: *\nDisallow: /\n');
   });
 
   it('/mcp não oferece CORS', async () => {
