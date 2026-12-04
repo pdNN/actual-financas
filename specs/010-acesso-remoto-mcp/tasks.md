@@ -207,12 +207,12 @@ Fase 1 Setup ─▶ Fase 2 Fundação ─▶ Fase 3 US1 (consulta remota) ─▶
 ## Fase 7 — Polimento e Transversais
 
 - [x] T090 Declarar os terceiros novos (Google Cloud: Cloud Run, Artifact Registry, Secret Manager, Cloud Storage, Cloud Logging; Google para login, só e-mail; e **cada provedor de IA conectado** como destinatário das respostas) e o serviço remoto no runbook, em `infra/README.md` _(RF-026)_
-- [ ] T091 Propor a emenda de **correção** à constituição (tabela _Identidade → Hospedagem_ com o segundo alvo Cloud Run) via `/speckit.constitution`, em **PR separado**, em `.specify/memory/constitution.md`
+- [x] T091 Propor a emenda de **correção** à constituição (tabela _Identidade → Hospedagem_ com o segundo alvo Cloud Run) via `/speckit.constitution`, em **PR separado** (feito: PR #21, 2.0.1), em `.specify/memory/constitution.md`
 - [x] T092 [P] Atualizar o resumo operacional com o acesso remoto, o CLI `acessos` e o aviso sobre a autonomia da IA para escrever, em `CLAUDE.md` e `AGENTS.md`
 - [x] T093 [P] Varredura de segredos no repositório e na imagem (CS-008) e revisão do `terraform plan` (`infra/mcp-remoto.tf`): nenhum valor secreto em variável, `describe` do serviço ou log _(RF-021, CS-008)_
 - [ ] T094 [MANUAL] Medir o custo real após uma semana de uso (C13: ≤ R$ 20, esperado ≪) e o impacto na VM durante o uso (C12), registrando em `specs/010-acesso-remoto-mcp/quickstart.md` _(RF-024, RF-025, CS-010, CS-011)_
 - [x] T095 Atualizar `specs/010-acesso-remoto-mcp/spec.md` (Status) e `specs/010-acesso-remoto-mcp/checklists/requirements.md` com o resultado final e o que ficou fora
-- [ ] T096 `yarn typecheck && yarn lint && yarn test` verdes na raiz (`package.json`); `/speckit.analyze` e `/speckit.converge` antes de marcar o PR como pronto para revisão
+- [x] T096 `yarn typecheck && yarn lint && yarn test` verdes na raiz (`package.json`); `/speckit.analyze` e `/speckit.converge` antes de marcar o PR como pronto para revisão
 
 ---
 
