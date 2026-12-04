@@ -1,6 +1,6 @@
 // Máscara determinística de dados que a constituição (princípio VIII) proíbe
 // de chegar ao provider de IA: CNPJ, número de cartão e de conta/agência.
-// O CPF NÃO é mascarado desde a constituição 1.2.0 (decisão do Pedro,
+// O CPF NÃO é mascarado desde a constituição 2.1.0 (decisão do Pedro,
 // 2026-10-25): o payee de um Pix costuma ser só o CPF, e sem ele não dá para
 // distinguir salário de transferência.
 // Sem modelo, sem rede: expressões regulares e dígitos verificadores.

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { maskDeep, maskPii } from './mask-pii';
 
 describe('maskPii', () => {
-  it('deixa o CPF passar (constituição 1.2.0, princípio VIII.a)', () => {
+  it('deixa o CPF passar (constituição 2.1.0, princípio VIII.a)', () => {
     expect(maskPii('PIX de 123.456.789-09 recebido')).toBe(
       'PIX de 123.456.789-09 recebido',
     );

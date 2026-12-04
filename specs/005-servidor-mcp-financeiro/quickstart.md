@@ -73,7 +73,7 @@ Depois: exportar de novo e comparar o conteúdo das tabelas `transactions`,
 
 - Colocar uma transação de teste cuja descrição contenha `CPF 123.456.789-09` e
   perguntar por ela: a resposta mostra o CPF fictício (liberado desde a
-  constituição 1.2.0). Para provar a máscara que continua valendo, usar uma
+  constituição 2.1.0). Para provar a máscara que continua valendo, usar uma
   descrição com `conta 12345-6` ou um cartão de teste: a resposta mostra
   `conta [NUM]` / `[CARTAO]`.
 - Procurar o token de sessão no repositório, no histórico do shell e nos logs do servidor:

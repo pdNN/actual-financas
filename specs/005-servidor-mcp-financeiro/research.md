@@ -34,7 +34,7 @@
 | RF-008 (compromissos futuros)                               |        Parcial         | `schedules_get`, `recurring_expenses_summary`. Parcela só aparece se estiver agendada                         |
 | RF-009 (sobra = receita − despesa)                          |         Quase          | `account_flow_summary` já separa receita e despesa externas; o subagente declara a definição (D-6)            |
 | RF-010, 011 (somente leitura)                               |          Sim           | `MCP_READ_ONLY=true` + camada extra no `PreToolUse` (D-2)                                                     |
-| **RF-012 (sem conta/cartão; CPF liberado na const. 1.2.0)** |        **Não**         | Máscara na resposta (D-3). O servidor só protege o log                                                        |
+| **RF-012 (sem conta/cartão; CPF liberado na const. 2.1.0)** |        **Não**         | Máscara na resposta (D-3). O servidor só protege o log                                                        |
 | RF-013 (senha só local)                                     |    Sim, com cuidado    | Lançador lê do chaveiro (D-1); a senha é variável de ambiente do processo filho                               |
 | RF-014 (log sem PII)                                        |      A verificar       | Teste no quickstart: rodar uma sessão e procurar descrição/valor no log                                       |
 | RF-015 (erros distinguíveis)                                |      A verificar       | Quickstart, passos de falha forçada (senha errada, servidor fora do ar)                                       |
@@ -84,7 +84,7 @@
 ### D-3 — Máscara de dados sensíveis na resposta
 
 - **Decisão**: `mask-pii.ts` substitui, no texto devolvido por qualquer
-  ferramenta do servidor, CNPJ (14; o CPF deixou de ser mascarado na constituição 1.2.0),
+  ferramenta do servidor, CNPJ (14; o CPF deixou de ser mascarado na constituição 2.1.0),
   números com cara de cartão (13–19 dígitos, validados por Luhn) e números de
   conta/agência quando aparecem com rótulo (`ag`, `agência`, `conta`, `cc`).
   Entra como `PostToolUse` com `updatedToolOutput` no cabeçalho do subagente.

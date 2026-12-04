@@ -39,7 +39,7 @@ Saída: o mesmo texto com:
 
 | Padrão                                           | Substituição            |
 | ------------------------------------------------ | ----------------------- |
-| CPF: `123.456.789-09` ou 11 dígitos              | _(passa; const. 1.2.0)_ |
+| CPF: `123.456.789-09` ou 11 dígitos              | _(passa; const. 2.1.0)_ |
 | CNPJ: `12.345.678/0001-95` ou 14 dígitos         | `[CNPJ]`                |
 | Cartão: 13–19 dígitos que passam em Luhn         | `[CARTAO]`              |
 | `ag`/`agência` + dígitos; `conta`/`cc` + dígitos | rótulo + `[NUM]`        |
