@@ -207,3 +207,44 @@ describe('evento de escrita (spec 010, história 4)', () => {
     }
   });
 });
+
+describe('telemetria do orçamento e das falhas', () => {
+  it('aceita os eventos orcamento_aberto, orcamento_sync e falha_ferramenta com erro resumido', () => {
+    for (const evento of [
+      'orcamento_aberto',
+      'orcamento_sync',
+      'falha_ferramenta',
+    ]) {
+      const linha = montarLinha(
+        {
+          evento,
+          resultado: 'erro',
+          duracao_ms: 150,
+          erro: 'Error network-failure fetch failed',
+        },
+        AGORA,
+      );
+      expect(JSON.parse(linha as string)).toMatchObject({
+        evento,
+        resultado: 'erro',
+        duracao_ms: 150,
+        erro: 'Error network-failure fetch failed',
+      });
+    }
+  });
+
+  it('o campo erro é limpo: sem quebra de linha, sem e-mail, no máximo 240 caracteres', () => {
+    const linha = montarLinha(
+      {
+        evento: 'falha_ferramenta',
+        resultado: 'erro',
+        erro: `Error x\npedro@exemplo.com ${'y'.repeat(400)}`,
+      },
+      AGORA,
+    );
+    const { erro } = JSON.parse(linha as string) as { erro: string };
+    expect(erro).not.toContain('\n');
+    expect(erro).not.toContain('@');
+    expect(erro.length).toBeLessThanOrEqual(240);
+  });
+});

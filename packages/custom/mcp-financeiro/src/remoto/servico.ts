@@ -5,6 +5,7 @@
 import type { Express } from 'express';
 import express from 'express';
 
+import { diagnosticoErro } from '../erros.ts';
 import { criarInterruptorDoEstado } from '../escrita/interruptor.ts';
 import { createFinancasServer } from '../server.ts';
 import {
@@ -94,13 +95,35 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
   // token respondem na hora, mesmo na partida a frio.
   const iniciadoEm = agora();
   const abertura = m.abrirOrcamento(config.actual);
-  abertura.catch(() => undefined); // o erro volta às leituras e às escritas; aqui só evitamos rejeição solta
+  // O erro volta às leituras e às escritas; aqui registramos o resultado da abertura (telemetria).
+  abertura.then(
+    () =>
+      auditoria.registrar({
+        evento: 'orcamento_aberto',
+        resultado: 'ok',
+        duracao_ms: agora() - iniciadoEm,
+      }),
+    (erro: unknown) =>
+      auditoria.registrar({
+        evento: 'orcamento_aberto',
+        resultado: 'erro',
+        duracao_ms: agora() - iniciadoEm,
+        erro: diagnosticoErro(erro),
+      }),
+  );
   const fonte = fonteDeAberturaAssincrona(
     abertura.then(aberta =>
       envolverComRefresh(aberta, {
         maxIdadeMs: config.syncMaxIdadeMin * 60_000,
         agora,
         iniciadoEm,
+        aoSincronizar: r =>
+          auditoria.registrar({
+            evento: 'orcamento_sync',
+            resultado: r.ok ? 'ok' : 'erro',
+            duracao_ms: r.duracaoMs,
+            ...(r.erro ? { erro: diagnosticoErro(r.erro) } : {}),
+          }),
       }),
     ),
     { esperaMaxMs: ESPERA_ABERTURA_MS },
@@ -115,6 +138,13 @@ export function montarServicoRemoto(m: MontagemServico): ServicoRemoto {
     fabricaMcp: contexto =>
       createFinancasServer(fonte, {
         ambiente: 'remoto',
+        aoFalhar: erro =>
+          auditoria.registrar({
+            evento: 'falha_ferramenta',
+            resultado: 'erro',
+            ...(contexto.rotulo ? { rotulo: contexto.rotulo } : {}),
+            erro: diagnosticoErro(erro),
+          }),
         escrita: {
           escritor: async () => {
             const aberta = await esperarAbertura(abertura, ESPERA_ABERTURA_MS);

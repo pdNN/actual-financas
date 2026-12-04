@@ -143,3 +143,29 @@ describe('fonteDeAberturaAssincrona', () => {
     );
   });
 });
+
+describe('envolverComRefresh — telemetria da sincronização', () => {
+  it('avisa o resultado de cada sincronização, com duração, e propaga a falha', async () => {
+    let agora = 0;
+    const b = base();
+    const avisos: { ok: boolean; duracaoMs: number; erro?: Error }[] = [];
+    const f = envolverComRefresh(b, {
+      maxIdadeMs: 5 * MIN,
+      agora: () => agora,
+      iniciadoEm: 0,
+      aoSincronizar: r => avisos.push(r),
+    });
+    agora = 6 * MIN;
+    await f.listAccounts();
+    expect(avisos).toEqual([{ ok: true, duracaoMs: 0 }]);
+
+    agora = 12 * MIN;
+    b.sync = async () => {
+      agora += 250;
+      throw new Error('network-failure');
+    };
+    await expect(f.listAccounts()).rejects.toThrow('network-failure');
+    expect(avisos[1]).toMatchObject({ ok: false, duracaoMs: 250 });
+    expect(avisos[1]?.erro?.message).toBe('network-failure');
+  });
+});

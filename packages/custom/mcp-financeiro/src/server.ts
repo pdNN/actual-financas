@@ -78,6 +78,8 @@ export type OpcoesServidor = {
   ambiente?: Ambiente;
   /** Liga as ferramentas de escrita (spec 010, história 4). Sem isto o servidor só consulta. */
   escrita?: ConfigEscrita;
+  /** Telemetria: recebe o erro bruto de uma consulta que falhou (o usuário só vê a mensagem genérica). */
+  aoFalhar?: (erro: unknown) => void;
 };
 
 export function createFinancasServer(
@@ -106,6 +108,7 @@ export function createFinancasServer(
         content: [{ type: 'text' as const, text: JSON.stringify(data) }],
       };
     } catch (error) {
+      opcoes.aoFalhar?.(error);
       return {
         isError: true,
         content: [
