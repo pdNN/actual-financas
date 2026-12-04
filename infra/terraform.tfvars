@@ -23,3 +23,7 @@ app_hostname = "actual-financas.fglivraria.com"
 # imagem publicada; antes disso o Cloud Run não consegue subir (ver quickstart da 010).
 mcp_google_client_id = "949414548290-6dpaemvrjgpqqop1sadmnq3tnap2in0c.apps.googleusercontent.com"
 mcp_servico_ativo    = true
+
+# Orçamento com criptografia de ponta a ponta: só vira true depois de aplicar (cria o secret
+# `financas-mcp-actual-budget-password`) e de adicionar a senha como versão dele. Ver quickstart.md.
+mcp_orcamento_criptografado = false
