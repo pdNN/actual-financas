@@ -3,7 +3,10 @@ import * as dateFns from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 
 // >>> CUSTOM: actual-financas — Pluggy investment valuation adjustment
-import { applyPluggyInvestmentValuationAdjustment } from '#custom/pluggyai-investment-account';
+import {
+  applyPluggyInvestmentValuationAdjustment,
+  isPluggyInvestmentAccountId,
+} from '#custom/pluggyai-investment-account';
 // <<< CUSTOM
 import * as asyncStorage from '#platform/server/asyncStorage';
 import { logger } from '#platform/server/log';
@@ -1116,6 +1119,31 @@ async function processBankSyncDownload(
 
   if (initialSync) {
     const { transactions } = download;
+    // >>> CUSTOM: actual-financas — Pluggy investment accounts open per título, not as one lump
+    if (
+      acctRow.account_sync_source === 'pluggyai' &&
+      isPluggyInvestmentAccountId(acctRow.account_id)
+    ) {
+      return runMutator(async () => {
+        const result = await reconcileTransactions(id, transactions, {
+          isBankSyncAccount: true,
+          strictIdChecking: useStrictIdChecking,
+          updateDates,
+        });
+        if (currentBalance != null) {
+          await updateAccountBalance(id, currentBalance);
+          await applyPluggyInvestmentValuationAdjustment({
+            accountId: id,
+            externalAccountId: acctRow.account_id,
+            currentBalance,
+            today: monthUtils.currentDay(),
+            positions: download.positions,
+          });
+        }
+        return result;
+      });
+    }
+    // <<< CUSTOM
     let balanceToUse = currentBalance;
 
     // Use custom starting balance if provided, otherwise calculate it

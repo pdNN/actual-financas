@@ -222,7 +222,9 @@ app.post(
           const data = buildInvestmentSyncResponse({
             holdings,
             movements,
-            startDate,
+            // Investments import the whole movement history: the cost basis of
+            // each título would be incomplete with the usual sync window.
+            startDate: '1900-01-01',
           });
           res.send({ status: 'ok', data });
         } catch (error) {

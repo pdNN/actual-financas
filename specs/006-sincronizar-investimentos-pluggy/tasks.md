@@ -217,3 +217,9 @@ Testes (vermelho) → implementação pura custom → hooks CUSTOM HTTP/UI → v
 - [x] T055 loot-core: repassar `positions` em `downloadPluggyAiTransactions` e ao hook; ajuste por título + resíduo
 - [x] T056 `yarn typecheck && yarn lint && yarn test` verdes
 - [ ] T057 [Pedro] Conferir no Actual: filtrar a conta por favorecido mostra o rendimento de cada título
+
+## Fase 10 — Emenda 2026-12-05 (c): abertura por título e histórico completo (RF-015)
+
+- [x] T058 Servidor: investimentos ignoram a data inicial e trazem todo o histórico de movimentações
+- [x] T059 loot-core: na primeira sincronização da conta de investimentos, sem “Saldo inicial”; aplica o ajuste por título (`sync.ts`, bloco `CUSTOM`)
+- [ ] T060 [Pedro] Apagar o “Saldo inicial” da conta e sincronizar de novo; conferir lançamentos por título
