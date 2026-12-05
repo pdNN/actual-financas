@@ -20,17 +20,17 @@ Sem livro, sem SQL, sem Terraform, sem arquivos do upstream.
 
 ## Contexto Técnico
 
-| Item                        | Valor                                                                                                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Linguagem / versão**      | TypeScript, Node >= 22.18                                                                                                                                     |
-| **Dependências principais** | Já existentes (`zod`, `@modelcontextprotocol/sdk`, cliente `@actual-app/api`). **Novas: nenhuma**                                                             |
-| **Armazenamento**           | Nenhum schema novo; só mutações via API Actual já usada                                                                                                       |
-| **Testes**                  | Vitest ao lado do fonte; vermelho → verde                                                                                                                     |
-| **Plataforma alvo**         | MCP local (stdio) e remoto (Cloud Run `financas-mcp`) — mesma lib de escrita                                                                                  |
-| **Tipo de projeto**         | Pacote custom do monorepo                                                                                                                                     |
-| **Metas de performance**    | Lote ~400 itens conclui sem 503 opaco; ids listados permanecem editáveis                                                                                      |
-| **Restrições**              | Sem dependência pesada; trabalho no serviço MCP (não na VM além do que a API Actual já faz); sem PII em log                                                    |
-| **Escala / escopo**         | 2 usuários; lotes de centenas (teto atual da ferramenta: 500)                                                                                                 |
+| Item                        | Valor                                                                                                                                                                                  |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Linguagem / versão**      | TypeScript, Node >= 22.18                                                                                                                                                              |
+| **Dependências principais** | Já existentes (`zod`, `@modelcontextprotocol/sdk`, cliente `@actual-app/api`). **Novas: nenhuma**                                                                                      |
+| **Armazenamento**           | Nenhum schema novo; só mutações via API Actual já usada                                                                                                                                |
+| **Testes**                  | Vitest ao lado do fonte; vermelho → verde                                                                                                                                              |
+| **Plataforma alvo**         | MCP local (stdio) e remoto (Cloud Run `financas-mcp`) — mesma lib de escrita                                                                                                           |
+| **Tipo de projeto**         | Pacote custom do monorepo                                                                                                                                                              |
+| **Metas de performance**    | Lote ~400 itens conclui sem 503 opaco; ids listados permanecem editáveis                                                                                                               |
+| **Restrições**              | Sem dependência pesada; trabalho no serviço MCP (não na VM além do que a API Actual já faz); sem PII em log                                                                            |
+| **Escala / escopo**         | 2 usuários; lotes de centenas (teto atual da ferramenta: 500)                                                                                                                          |
 | **Pacotes tocados**         | **Somente** `packages/custom/mcp-financeiro` (`mask-pii.ts`, `hook-mask` via maskDeep, `escrita/escritor.ts`, testes; ajuste fino em `escrita/ferramentas.ts` se o relatório precisar) |
 
 ### Impacto de memória (princípio V)
@@ -107,12 +107,12 @@ Ver `research.md` (R-1 máscara, R-2 pedaços/rollback, R-3 retry). Sem `NECESSI
 
 ## Plano de testes
 
-| Área | Arquivo | O que prova |
-| ---- | ------- | ----------- |
-| Máscara | `mask-pii.test.ts` | UUID com 12+ hex-dígitos intacto; `id`/`account_id`/`category_id` não mascarados em `maskDeep`; cartão Luhn e conta rotulada continuam; `cc` em UUID não vira `[NUM]` |
-| Lote | `escritor.test.ts` | pedaços de tamanho configurável; falha no meio restaura categorias anteriores; sucesso chama `updateTransaction` para todos |
-| Retry | `escritor.test.ts` | 429/Too Many Requests em `criarCategoria` retenta e conclui |
-| Ferramenta | `ferramentas.test.ts` | lote grande / relatório (regressão do contrato) |
+| Área       | Arquivo               | O que prova                                                                                                                                                           |
+| ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Máscara    | `mask-pii.test.ts`    | UUID com 12+ hex-dígitos intacto; `id`/`account_id`/`category_id` não mascarados em `maskDeep`; cartão Luhn e conta rotulada continuam; `cc` em UUID não vira `[NUM]` |
+| Lote       | `escritor.test.ts`    | pedaços de tamanho configurável; falha no meio restaura categorias anteriores; sucesso chama `updateTransaction` para todos                                           |
+| Retry      | `escritor.test.ts`    | 429/Too Many Requests em `criarCategoria` retenta e conclui                                                                                                           |
+| Ferramenta | `ferramentas.test.ts` | lote grande / relatório (regressão do contrato)                                                                                                                       |
 
 ---
 

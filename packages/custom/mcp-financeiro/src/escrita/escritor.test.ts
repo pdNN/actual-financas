@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { InputError } from '../erros';
 
-import { criarEscritorActual, resolverEmLista } from './escritor';
+import { criarEscritorActual, loteConfig, resolverEmLista } from './escritor';
 import type { ApiEscrita, Consultas } from './escritor';
 
 const categorias = [
@@ -128,6 +128,58 @@ describe('criarEscritorActual', () => {
       'updateTransaction',
     ]);
     expect(chamadas[0]?.args).toEqual(['t1', { category: 'c1' }]);
+  });
+
+  it('categorizar lote grande (>100) aplica todos os itens', async () => {
+    const { escritor, chamadas } = montar();
+    const itens = Array.from({ length: 250 }, (_, i) => ({
+      id: `t${i}`,
+      categoriaId: 'c1',
+    }));
+    await escritor.categorizar(itens);
+    expect(chamadas.filter(c => c.fn === 'updateTransaction')).toHaveLength(
+      250,
+    );
+  });
+
+  it('categorizar faz rollback se falhar no meio (tudo-ou-nada)', async () => {
+    let n = 0;
+    const log: { fn: string; args: unknown[] }[] = [];
+    const { escritor } = montar({
+      updateTransaction: async (...args: never[]) => {
+        log.push({ fn: 'updateTransaction', args });
+        n += 1;
+        if (n === 150) throw new Error('falha simulada');
+      },
+    });
+    const itens = Array.from({ length: 200 }, (_, i) => ({
+      id: `t${i}`,
+      categoriaId: 'c1',
+    }));
+    await expect(escritor.categorizar(itens)).rejects.toThrow(InputError);
+    // 149 ok + 1 falha + 149 rollbacks
+    expect(log).toHaveLength(149 + 1 + 149);
+    const rollbacks = log.slice(150);
+    expect(rollbacks).toHaveLength(149);
+    expect(rollbacks[0]?.args).toEqual(['t148', { category: null }]);
+    expect(rollbacks[148]?.args).toEqual(['t0', { category: null }]);
+  });
+
+  it('criarCategoria retenta em Too Many Requests e conclui', async () => {
+    loteConfig.retryBaseMs = 0;
+    let tentativas = 0;
+    const { escritor } = montar({
+      createCategory: async () => {
+        tentativas += 1;
+        if (tentativas < 3) throw new Error('Too Many Requests');
+        return 'nova';
+      },
+    });
+    await expect(
+      escritor.criarCategoria({ nome: 'Pets', grupoId: 'g1' }),
+    ).resolves.toBe('nova');
+    expect(tentativas).toBe(3);
+    loteConfig.retryBaseMs = 200;
   });
 
   it('lançar usa addTransactions e aprende a categoria (realimenta as regras)', async () => {

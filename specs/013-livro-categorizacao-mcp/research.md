@@ -4,16 +4,16 @@ Leitura do código em `packages/custom/mcp-financeiro` (2026-12-05) + handoff do
 
 ## Fatos
 
-| # | Fato | Fonte |
-| - | ---- | ----- |
-| F-1 | `categorizar_transacoes` já existe; aceita 1–500 itens; plano resolve categorias e monta `escritor.categorizar` | `escrita/ferramentas.ts` |
-| F-2 | `categorizar` chama `api.updateTransaction` **uma vez por item**, em série, sem pedaço nem rollback | `escrita/escritor.ts` |
-| F-3 | Lote de ~420 falhou com Service Unavailable na sessão real; ~200 passou | handoff 1.4 |
-| F-4 | `maskDeep` aplica `maskPii` a **toda** string da árvore, inclusive valores de `id` | `mask-pii.ts` |
-| F-5 | `LABELED_ACCOUNT` trata `\bcc` como rótulo de conta; em UUID o grupo `-cc…` pode virar `[NUM]` | handoff 1.3 + regex |
+| #   | Fato                                                                                                                                                          | Fonte                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| F-1 | `categorizar_transacoes` já existe; aceita 1–500 itens; plano resolve categorias e monta `escritor.categorizar`                                               | `escrita/ferramentas.ts`    |
+| F-2 | `categorizar` chama `api.updateTransaction` **uma vez por item**, em série, sem pedaço nem rollback                                                           | `escrita/escritor.ts`       |
+| F-3 | Lote de ~420 falhou com Service Unavailable na sessão real; ~200 passou                                                                                       | handoff 1.4                 |
+| F-4 | `maskDeep` aplica `maskPii` a **toda** string da árvore, inclusive valores de `id`                                                                            | `mask-pii.ts`               |
+| F-5 | `LABELED_ACCOUNT` trata `\bcc` como rótulo de conta; em UUID o grupo `-cc…` pode virar `[NUM]`                                                                | handoff 1.3 + regex         |
 | F-6 | Cartão: só mascara se Luhn válido (13–19 dígitos); UUID de exemplo no teste atual já passa, mas runs longos só-dígitos hex ainda podem casar `CARD_CANDIDATE` | `mask-pii.test.ts`, handoff |
-| F-7 | API pública `@actual-app/api` expõe `updateTransaction` unitário; batch interno do loot-core não está no cliente MCP | `packages/api/methods.ts` |
-| F-8 | `protegido` engole erros do Actual numa mensagem genérica; sem retry | `escritor.ts` |
+| F-7 | API pública `@actual-app/api` expõe `updateTransaction` unitário; batch interno do loot-core não está no cliente MCP                                          | `packages/api/methods.ts`   |
+| F-8 | `protegido` engole erros do Actual numa mensagem genérica; sem retry                                                                                          | `escritor.ts`               |
 
 ---
 

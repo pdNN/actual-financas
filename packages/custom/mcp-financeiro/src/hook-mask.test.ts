@@ -40,6 +40,19 @@ describe('buildPostToolUseOutput', () => {
     ).toBeNull();
   });
 
+  it('preserva id na resposta e mascara só o texto livre', () => {
+    const id = '9108d4539148803436467ebb9c6a1d81';
+    const output = buildPostToolUseOutput({
+      tool_name: 'mcp__financas__x',
+      tool_response: {
+        items: [{ id, notes: 'cartão 4539148803436467' }],
+      },
+    });
+    expect(output?.hookSpecificOutput.updatedToolOutput).toEqual({
+      items: [{ id, notes: 'cartão [CARTAO]' }],
+    });
+  });
+
   it('em entrada inesperada devolve null e não lança', () => {
     for (const input of [null, undefined, 'texto', 3, {}]) {
       expect(() => buildPostToolUseOutput(input)).not.toThrow();

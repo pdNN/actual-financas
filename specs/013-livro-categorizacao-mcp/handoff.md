@@ -9,10 +9,10 @@
 
 ---
 
-
 ## 1. Bugs encontrados (corrigir primeiro)
 
 ### 1.1 `fluxo_e_sobra` e `gasto_por_categoria` não reconhecem categorias de receita criadas depois do start
+
 - **O que acontece:** as categorias `Salário Júlia`, `Renda PJ e freelance`, `Rendimentos`, `Outras receitas` e `Saldos iniciais` foram criadas no grupo `Income`, e a ferramenta `categorias` mostra todas com `isIncome: true`. Mesmo assim, `fluxo_e_sobra` de 01/09 a 30/11/2026 devolve receita de **R$ 73.295,39**, que é só o `Salário`. As outras entram em `gasto_por_categoria` como **despesa negativa**:
   - Renda PJ: −R$ 16.283,05
   - Salário Júlia: −R$ 15.144,08
@@ -21,28 +21,34 @@
 - **Correção:** descobrir as categorias de receita a cada chamada (ou invalidar o cache em `criar_categoria`, `criar_grupo`, `renomear_*` e `apagar_*`). Incluir um teste: criar uma categoria de receita, lançar R$ 100 nela e conferir que `income` sobe R$ 100 e `expense` não muda.
 
 ### 1.2 Os relatórios não excluem "movimentações"
+
 - O grupo `Movimentações (não é gasto)` tem as categorias `Transferência entre contas`, `Aplicações e resgates` e `Pagamento de fatura`. Hoje elas entram como despesa em `gasto_por_categoria` e `fluxo_e_sobra`.
 - **Correção:** permitir marcar um grupo como "neutro" (por configuração ou convenção de nome) e excluí-lo de receita e despesa, como já é feito com as transferências nativas do Actual.
 
 ### 1.3 A máscara de privacidade corrompe IDs
+
 - O filtro que troca números por `[CARTAO]`/`[NUM]`/`[CNPJ]` também roda **dentro dos UUIDs**. Exemplos: `9108d[CARTAO]ebb9c6a1d81` e `55320844-cc[NUM]e7-927b-5f0e6f546cee`.
 - **Efeito:** 9 transações não podem ser editadas pelo MCP, porque o ID devolvido não existe.
 - O mesmo filtro também apaga IDs numéricos de operação do Mercado Pago no campo `notes` (por exemplo `1738023...` vira `[CARTAO]`).
 - **Correção:** nunca mascarar os campos `id`, `account_id` e `category_id`. No texto livre, só mascarar quando a sequência for de fato um cartão (Luhn válido, 13–19 dígitos) ou uma conta com contexto ("Agência", "Conta"). Adicionar teste com UUIDs que contêm sequências de 12+ dígitos hex.
 
 ### 1.4 Lotes grandes caem com 503
+
 - `categorizar_transacoes` com 420 itens devolveu `Service Unavailable` e não gravou nada. Com 200 itens funcionou.
 - **Correção:** dividir em pedaços no servidor (por exemplo, 100 por vez) e manter a semântica tudo-ou-nada do lote com rollback. Ou documentar o limite real e rejeitar antes de enviar.
 
 ### 1.5 Limite de chamadas (429) em criações paralelas
+
 - 18 `criar_categoria` em paralelo fizeram 5 voltarem `Too Many Requests`.
 - **Correção:** retry com backoff no cliente HTTP do MCP. Melhor ainda, criar em lote (ver 2.3).
 
 ### 1.6 Erro genérico ao criar um grupo que já existe
+
 - `criar_grupo("Moradia")` devolveu "O Actual recusou o grupo" porque já existia um grupo vazio com esse nome. A ferramenta `categorias` não lista grupos vazios, então não dava para ver isso.
 - **Correção:** mensagem explícita ("grupo já existe") e um modo `garantir`, que é idempotente: devolve o existente em vez de falhar. Fazer `categorias` listar também os grupos vazios.
 
 ### 1.7 Dados de leitura desatualizados
+
 - `contas` às vezes devolve um `atualizado_em` anterior a escritas que acabaram de ser sincronizadas.
 - **Correção:** depois de qualquer escrita, forçar sync/refresh antes da próxima leitura, ou devolver `stale: true`.
 
@@ -69,18 +75,19 @@ Uma única ferramenta substitui as cerca de 120 chamadas: um **livro** versionad
 
 ### 3.1 Ferramentas
 
-| Ferramenta | Risco | O que faz |
-|---|---|---|
-| `livro_ler()` | nenhum | Devolve o livro atual (regras, versão, data). |
-| `livro_editar(operacoes)` | médio | Adiciona, edita, remove ou reordena regras. Valida se a categoria ou a conta existe. Sobe a versão. |
+| Ferramenta                                                        | Risco  | O que faz                                                                                                                                                                                                                                                    |
+| ----------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `livro_ler()`                                                     | nenhum | Devolve o livro atual (regras, versão, data).                                                                                                                                                                                                                |
+| `livro_editar(operacoes)`                                         | médio  | Adiciona, edita, remove ou reordena regras. Valida se a categoria ou a conta existe. Sobe a versão.                                                                                                                                                          |
 | `livro_simular(inicio, fim, contas?, somente_sem_categoria=true)` | nenhum | Roda o livro sem gravar. Devolve: total por categoria (qtde e R$), transferências que seriam criadas, tags que seriam aplicadas, **conflitos** (quando mais de uma regra casa), **não casadas** agrupadas por descrição normalizada, e um `token_simulacao`. |
-| `livro_aplicar(token_simulacao)` | alto | Grava exatamente o que foi simulado. Recusa se os dados mudaram desde a simulação. Lotes internos de 100, retry e backoff. Relatório final e `id_execucao` para desfazer. |
-| `livro_desfazer(id_execucao)` | alto | Restaura categoria, nota e estabelecimento anteriores, que ficam salvos na execução. |
-| `livro_sincronizar_regras()` | médio | Converte as regras simples do livro em regras nativas do Actual, para a importação futura já cair categorizada. |
+| `livro_aplicar(token_simulacao)`                                  | alto   | Grava exatamente o que foi simulado. Recusa se os dados mudaram desde a simulação. Lotes internos de 100, retry e backoff. Relatório final e `id_execucao` para desfazer.                                                                                    |
+| `livro_desfazer(id_execucao)`                                     | alto   | Restaura categoria, nota e estabelecimento anteriores, que ficam salvos na execução.                                                                                                                                                                         |
+| `livro_sincronizar_regras()`                                      | médio  | Converte as regras simples do livro em regras nativas do Actual, para a importação futura já cair categorizada.                                                                                                                                              |
 
 ### 3.2 Formato do livro (JSON, guardado no servidor por orçamento)
 
 Regras com:
+
 - `quando` — condições (estabelecimento, descrição/padrão, conta, parcela `NN/MM`, etc.)
 - `entao` — ações (categoria, tags, transferência, campos derivados)
 - `prioridade` — ordem de avaliação
@@ -108,12 +115,12 @@ Regras que citam pessoas **não** entram em fixtures versionadas. Ficam só no s
 
 Usar nomes sintéticos no repositório. No orçamento real os nomes podem diferir.
 
-| Grupo | Categorias (exemplos) | Papel |
-| ----- | --------------------- | ----- |
-| Income | Salário A, Salário B, Renda variável, Rendimentos, Outras receitas, Saldos iniciais | receita |
-| Moradia | Aluguel, Condomínio, Luz | despesa |
-| Alimentação | Mercado, Restaurante | despesa |
-| Movimentações (não é gasto) | Transferência entre contas, Aplicações e resgates, Pagamento de fatura | neutro |
+| Grupo                       | Categorias (exemplos)                                                               | Papel   |
+| --------------------------- | ----------------------------------------------------------------------------------- | ------- |
+| Income                      | Salário A, Salário B, Renda variável, Rendimentos, Outras receitas, Saldos iniciais | receita |
+| Moradia                     | Aluguel, Condomínio, Luz                                                            | despesa |
+| Alimentação                 | Mercado, Restaurante                                                                | despesa |
+| Movimentações (não é gasto) | Transferência entre contas, Aplicações e resgates, Pagamento de fatura              | neutro  |
 
 ---
 

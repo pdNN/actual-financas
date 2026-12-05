@@ -30,6 +30,23 @@ describe('maskPii', () => {
     );
   });
 
+  it('não corrompe id com cartão Luhn embutido em hex nem grupo -cc', () => {
+    // 4539148803436467 é Luhn-válido (mesmo do teste de cartão); flanqueado por hex.
+    const comCartaoNoMeio = '9108d4539148803436467ebb9c6a1d81';
+    const comCc = '55320844-cc1234e7-927b-5f0e6f546cee';
+    expect(maskPii(comCartaoNoMeio)).toBe(comCartaoNoMeio);
+    expect(maskPii(comCc)).toBe(comCc);
+    expect(maskPii('55320844-cce7-927b-5f0e6f546cee')).toBe(
+      '55320844-cce7-927b-5f0e6f546cee',
+    );
+  });
+
+  it('não mascara id de operação longo que não passa Luhn', () => {
+    expect(maskPii('op Mercado Pago 1738023123456')).toBe(
+      'op Mercado Pago 1738023123456',
+    );
+  });
+
   it('não altera valores monetários, datas, ids e texto comum', () => {
     const inputs = [
       'R$ 1.234,56',
@@ -71,6 +88,26 @@ describe('maskDeep', () => {
       n: 7,
       ok: true,
       nested: { list: ['[CNPJ]', 3] },
+    });
+  });
+
+  it('nunca mascara id, account_id nem category_id', () => {
+    const id = '9108d453914880343ebb9c6a1d81';
+    const input = {
+      id,
+      account_id: '55320844-cce7-927b-5f0e6f546cee',
+      category_id: 'aaaa1111-bbbb-cccc-dddd-eeeeeeeeeeee',
+      accountId: 'conta-hex-4539148803436467',
+      notes: 'cartão 4539148803436467',
+      nested: { transacao_id: id, text: 'CNPJ 12.345.678/0001-95' },
+    };
+    expect(maskDeep(input)).toEqual({
+      id,
+      account_id: '55320844-cce7-927b-5f0e6f546cee',
+      category_id: 'aaaa1111-bbbb-cccc-dddd-eeeeeeeeeeee',
+      accountId: 'conta-hex-4539148803436467',
+      notes: 'cartão [CARTAO]',
+      nested: { transacao_id: id, text: 'CNPJ [CNPJ]' },
     });
   });
 

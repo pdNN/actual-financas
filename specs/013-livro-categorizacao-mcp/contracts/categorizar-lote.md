@@ -6,9 +6,7 @@ Ferramenta MCP já registrada. Este contrato documenta o comportamento **slim 01
 
 ```json
 {
-  "itens": [
-    { "transacao_id": "<uuid>", "categoria": "<nome ou id>" }
-  ]
+  "itens": [{ "transacao_id": "<uuid>", "categoria": "<nome ou id>" }]
 }
 ```
 
@@ -24,11 +22,11 @@ Ferramenta MCP já registrada. Este contrato documenta o comportamento **slim 01
 
 ## Falha (tudo-ou-nada)
 
-| Situação | Comportamento |
-| -------- | ------------- |
-| Categoria ou id inexistente **antes** de gravar | Erro de entrada; **nada** gravado |
-| Actual recusa no meio de um pedaço | Rollback das categorias já mudadas neste lote; erro claro; estado final = estado pré-lote |
-| `itens.length` > 500 | Rejeição Zod imediata |
+| Situação                                        | Comportamento                                                                             |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Categoria ou id inexistente **antes** de gravar | Erro de entrada; **nada** gravado                                                         |
+| Actual recusa no meio de um pedaço              | Rollback das categorias já mudadas neste lote; erro claro; estado final = estado pré-lote |
+| `itens.length` > 500                            | Rejeição Zod imediata                                                                     |
 
 ## Fora deste contrato
 

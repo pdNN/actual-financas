@@ -2,7 +2,7 @@
 
 **Branch**: `013-livro-categorizacao-mcp` _(nome histórico; escopo slim confirmado em 2026-12-05)_
 **Criada em**: 2026-12-05
-**Status**: Rascunho — escopo slim; aguardando aprovação do Pedro antes de `/speckit.plan`
+**Status**: Implementada no código (escopo slim); aguardando review/merge do Pedro
 **Entrada**: Handoff do Pedro (2026-12-05) sobre categorização em massa via MCP. Em 04/12/2026 o assistente categorizou ~1.244 lançamentos, mas Claude acabou indo **um a um** (ou em lotes frágeis): lotes grandes caíram com 503 e a máscara de privacidade corrompeu IDs. Em 2026-12-05 o Pedro confirmou **escopo slim**: ferramenta forte de categorizar em lote + só os bloqueadores mínimos (máscara de ID e 503). O “livro” versionado e a maior parte dos bugs/lacunas do handoff ficam para depois.
 
 > **Relação com 005 / 010 / 012.** A `005` entregou a ponte de consulta; a `010` acrescentou escrita remota (incluindo categorizar) e a máscara de privacidade; a `012` trata agilidade e frescor no serviço remoto. Esta spec **não substitui** nenhuma delas: torna a categorização em lote **confiável** e **usável em volume**, sem reinventar o assistente.
@@ -94,7 +94,7 @@ Como Pedro, se o lote de categorização precisar de **algumas** categorias nova
 - **RF-005**: Sistema DEVE mascarar no texto livre apenas sequências que forem cartão (critério forte) ou conta bancária com contexto; NÃO DEVE corromper UUIDs nem IDs de operação que não sejam cartão/conta.
 - **RF-006**: Sistema DEVE retentar com espera crescente criações de categoria quando o backend limitar a taxa, **somente** na medida em que isso suporte o setup do lote (não exige API nova de criação em massa nesta entrega).
 - **RF-007**: Sistema DEVE informar risco e efeito na ferramenta de categorização em lote (princípio III), sem impor confirmação fora da conversa.
-- **RF-008**: Sistema NÃO DEVE, nesta entrega, implementar o livro versionado (ler/editar/simular/aplicar/desfazer/sincronizar regras), nem as lacunas 2.x do handoff, nem os bugs de relatório 1.1/1.2, grupos 1.6 ou stale 1.7 — ver *Fora de Escopo* e *Clarificações*.
+- **RF-008**: Sistema NÃO DEVE, nesta entrega, implementar o livro versionado (ler/editar/simular/aplicar/desfazer/sincronizar regras), nem as lacunas 2.x do handoff, nem os bugs de relatório 1.1/1.2, grupos 1.6 ou stale 1.7 — ver _Fora de Escopo_ e _Clarificações_.
 
 ### Entidades-Chave
 

@@ -6,28 +6,28 @@ Sem tabelas novas, sem migração SQL. Estado só em memória durante a operaç�
 
 ### Item de categorização
 
-| Campo | Tipo | Notas |
-| ----- | ---- | ----- |
-| `id` | string | Id da transação no Actual |
-| `categoriaId` | string | Id da categoria destino |
+| Campo         | Tipo   | Notas                     |
+| ------------- | ------ | ------------------------- |
+| `id`          | string | Id da transação no Actual |
+| `categoriaId` | string | Id da categoria destino   |
 
 ### Snapshot para rollback
 
-| Campo | Tipo | Notas |
-| ----- | ---- | ----- |
-| `id` | string | Transação já alterada neste lote |
-| `category` | string \| null | Categoria **antes** do lote |
+| Campo      | Tipo           | Notas                            |
+| ---------- | -------------- | -------------------------------- |
+| `id`       | string         | Transação já alterada neste lote |
+| `category` | string \| null | Categoria **antes** do lote      |
 
 Vive só durante `escritor.categorizar`. Descartado ao sucesso ou após rollback.
 
 ## Constantes
 
-| Nome | Valor | Uso |
-| ---- | ----- | --- |
-| Tamanho do pedaço | 100 | Itens por onda de `updateTransaction` |
-| Teto da ferramenta | 500 | Já em `categorizar_transacoes` (Zod) |
-| Tentativas de retry | 3 | Criações / taxa limitada |
-| Backoff base | 200 ms | × 2^(tentativa−1) |
+| Nome                | Valor  | Uso                                   |
+| ------------------- | ------ | ------------------------------------- |
+| Tamanho do pedaço   | 100    | Itens por onda de `updateTransaction` |
+| Teto da ferramenta  | 500    | Já em `categorizar_transacoes` (Zod)  |
+| Tentativas de retry | 3      | Criações / taxa limitada              |
+| Backoff base        | 200 ms | × 2^(tentativa−1)                     |
 
 ## Máscara — chaves preservadas
 
