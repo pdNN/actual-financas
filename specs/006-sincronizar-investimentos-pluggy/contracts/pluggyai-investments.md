@@ -4,29 +4,6 @@ Extensão do contrato HTTP já usado em `/pluggyai/*`. Autenticação,
 `X-Actual-File-Id` e checagem de acesso ao arquivo: **iguais** aos endpoints
 atuais (`validateSessionMiddleware` + `canAccessFile`).
 
-> **Emenda 2026-12-05 (prevalece)**: a listagem devolve **uma entrada por
-> posição elegível** (não uma por item):
->
-> ```json
-> {
->   "id": "pluggy-inv:{investmentId}",
->   "name": "BBDC4",
->   "type": "INVESTMENT",
->   "subtype": "STOCK",
->   "balance": 1492.0,
->   "currencyCode": "BRL",
->   "institutionName": "XP INVESTIMENTOS",
->   "itemId": "{itemId}"
-> }
-> ```
->
-> `POST /pluggyai/transactions` com `accountId = pluggy-inv:{investmentId}`
-> busca **a posição** (`fetchInvestment`) e as movimentações **dela**
-> (`fetchAllInvestmentTransactions`); `startingBalance` e `balances[0]` trazem
-> o valor da posição em centavos (0 se `TOTAL_WITHDRAWAL`). Falha de leitura de
-> qualquer movimentação → `data.error` (sem lista parcial). O restante deste
-> contrato (erros de consentimento, autenticação) continua valendo.
-
 ---
 
 ## 1. Listagem — `POST /pluggyai/accounts` (estendido)

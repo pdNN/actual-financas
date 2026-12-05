@@ -10,6 +10,8 @@ export type PluggyInvestmentHolding = {
   currencyCode?: string;
   /** Institution the aggregator reports for this position (may differ from the item). */
   institutionName?: string;
+  /** Owner the aggregator reports for the position. */
+  ownerName?: string;
 };
 
 export function isEligibleHolding(holding: PluggyInvestmentHolding): boolean {

@@ -5,17 +5,13 @@
 **Spec**: `specs/006-sincronizar-investimentos-pluggy/spec.md`
 **Tracker**: AF-5
 
-> **Emenda 2026-12-05 (prevalece sobre o texto abaixo)**: o modelo mudou de
-> “uma conta agregada por item” para **uma conta por posição**. Mudanças de
-> desenho: id sintético `pluggy-inv:{investmentId}`; listagem devolve uma
-> entrada por posição elegível (todas as páginas); `/transactions` busca a
-> posição por id (`fetchInvestment`), devolve o saldo dela e as movimentações
-> dela; o saldo do Actual (soma dos lançamentos) é mantido igual ao agregador
-> por um lançamento “Ajuste de valorização” diário, criado em
-> `packages/loot-core/src/custom/` e chamado de `sync.ts` num bloco `CUSTOM`
-> (toque upstream adicional, só no caminho de sync não inicial). Sem migração.
-> O restante do plano (pacotes, privacidade, VM) continua valendo; onde diz
-> “agregado/agregar”, leia “por posição”.
+> **Emenda 2026-12-05 (prevalece)**: modelo agregado por conexão (como abaixo),
+> mais: ajuste de valorização diário criado em `packages/loot-core/src/custom/`
+> e chamado de `sync.ts` (bloco `CUSTOM`, só no sync não inicial); paginação de
+> `fetchInvestments` (500 por página); falha de leitura de movimentação derruba
+> o sync; sinal das movimentações pelo efeito no valor (BUY +, SELL/TAX −,
+> `movementType` só para TRANSFER e tipos desconhecidos); nome da conta pelo
+> titular. Sem migração.
 
 ---
 

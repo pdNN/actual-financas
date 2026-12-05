@@ -4,14 +4,12 @@ import { isAdmin } from '#account-db';
 import { handleError } from '#app-gocardless/util/handle-error';
 // >>> CUSTOM: actual-financas — Pluggy investments aggregate
 import {
+  buildAggregateAccount,
   buildInvestmentSyncResponse,
-  buildPositionAccounts,
-  createItemHoldingsCache,
   fetchInvestmentsForItem,
   fetchInvestmentTransactionsForHoldings,
-  findHolding,
   investmentSyncErrorMessage,
-  normalizeHolding,
+  ownerLabelFromIdentity,
   parseSyntheticAccountId,
 } from '#custom/pluggyai-investments';
 import { SecretName, secretsService } from '#services/secrets-service';
@@ -26,7 +24,6 @@ import { pluggyaiService } from './pluggyai-service';
 // <<< CUSTOM
 
 // >>> CUSTOM: actual-financas — Pluggy investments client adapter
-const itemHoldingsCache = createItemHoldingsCache();
 const investmentsClient = fileId => ({
   fetchInvestments: (itemId, page) =>
     pluggyaiService.getInvestmentsPageByItemId(itemId, page, fileId),
@@ -128,13 +125,22 @@ app.post(
         const partial = await pluggyaiService.getAccountsByItemId(item, fileId);
         accounts = accounts.concat(partial.results);
 
-        // >>> CUSTOM: actual-financas — append one entry per investment position
+        // >>> CUSTOM: actual-financas — append one investment account per item
         try {
           const holdings = await fetchInvestmentsForItem(
             investmentsClient(fileId),
             item,
           );
-          accounts.push(...buildPositionAccounts({ itemId: item, holdings }));
+          const labels = await pluggyaiService.getItemLabels(item, fileId);
+          const aggregate = buildAggregateAccount({
+            itemId: item,
+            ownerName: ownerLabelFromIdentity(labels.identity),
+            connectorName: labels.connectorName,
+            holdings,
+          });
+          if (aggregate) {
+            accounts.push(aggregate);
+          }
         } catch (error) {
           // Keep BANK/CREDIT listing even if investments fail for this item.
           console.error(`Error fetching investments: ${error.message}`);
@@ -196,49 +202,31 @@ app.post(
       }
 
       // >>> CUSTOM: actual-financas — investment aggregate sync branch
-      const investmentId = parseSyntheticAccountId(accountId ?? '');
-      if (investmentId) {
+      const investmentItemId = parseSyntheticAccountId(accountId ?? '');
+      if (investmentItemId) {
         try {
-          const credentialFileId = source === 'per-budget-file' ? fileId : null;
-          const itemIds = (
-            secretsService.get(SecretName.pluggyai_itemIds, credentialFileId) ??
-            ''
-          )
-            .split(',')
-            .map(item => item.trim())
-            .filter(Boolean);
-          const holding = await findHolding({
-            itemIds,
-            investmentId,
-            listHoldings: itemId =>
-              itemHoldingsCache.get(
-                `${credentialFileId ?? 'global'}:${itemId}`,
-                () =>
-                  fetchInvestmentsForItem(investmentsClient(fileId), itemId),
-              ),
-            fetchOne: async id =>
-              normalizeHolding(
-                await pluggyaiService.getInvestmentById(id, fileId),
-              ),
-          });
-          if (!holding) {
-            throw new Error('Pluggy investment not found');
-          }
+          const holdings = await fetchInvestmentsForItem(
+            investmentsClient(fileId),
+            investmentItemId,
+          );
           const movements = await fetchInvestmentTransactionsForHoldings(
             {
-              fetchAllInvestmentTransactions: id =>
-                pluggyaiService.getAllInvestmentTransactions(id, fileId),
+              fetchAllInvestmentTransactions: investmentId =>
+                pluggyaiService.getAllInvestmentTransactions(
+                  investmentId,
+                  fileId,
+                ),
             },
-            [holding],
+            holdings,
           );
           const data = buildInvestmentSyncResponse({
-            holding,
+            holdings,
             movements,
             startDate,
           });
           res.send({ status: 'ok', data });
         } catch (error) {
-          console.error(`Error syncing investment: ${error.message}`);
+          console.error(`Error syncing investments: ${error.message}`);
           res.send({
             status: 'ok',
             data: {

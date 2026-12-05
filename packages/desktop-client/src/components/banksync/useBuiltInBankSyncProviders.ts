@@ -44,7 +44,7 @@ type PluggyAiAccount = {
   type: 'BANK' | 'INVESTMENT' | string;
   taxNumber: string;
   owner: string;
-  // >>> CUSTOM: actual-financas — investment position fields from sync-server
+  // >>> CUSTOM: actual-financas — investment aggregate fields from sync-server
   subtype?: string | null;
   itemId?: string;
   institutionName?: string;
@@ -511,7 +511,7 @@ export function useBuiltInBankSyncProviders({
 
       const externalAccounts = (results.accounts as PluggyAiAccount[]).map(
         oldAccount => {
-          // >>> CUSTOM: actual-financas — Contas Conectadas investment position
+          // >>> CUSTOM: actual-financas — Contas Conectadas investment aggregate
           if (oldAccount.type === 'INVESTMENT') {
             const institution =
               oldAccount.institutionName?.trim() || t('Investments');
@@ -526,7 +526,7 @@ export function useBuiltInBankSyncProviders({
               // Hand it whole cents: 1234.5 would otherwise show as R$ 123,45,
               // and a float with noise overflows safeNumber (the modal error).
               balance: Math.round(oldAccount.balance * 100),
-              kind: 'investment-position' as const,
+              kind: 'investment-aggregate' as const,
             };
           }
           // <<< CUSTOM
