@@ -329,15 +329,18 @@ resource "google_cloud_run_v2_service" "mcp" {
       }
 
       # 012: segura a instância com CPU (e boost) até a abertura assentar.
+      # /pronto responde 200 em ≤15 s; o orçamento frio mediado foi ~33 s.
+      # Orçamento da sonda ≈ failure_threshold × period (≥240 s do TCP antigo):
+      # puxar a imagem (~660 MB) + Node subir + uma /pronto bem-sucedida.
       startup_probe {
         http_get {
           path = "/pronto"
           port = 8080
         }
-        initial_delay_seconds = 0
+        initial_delay_seconds = 5
         timeout_seconds       = 20
         period_seconds        = 30
-        failure_threshold     = 3
+        failure_threshold     = 10
       }
 
       env {
