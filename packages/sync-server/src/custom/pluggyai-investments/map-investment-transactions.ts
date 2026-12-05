@@ -26,8 +26,7 @@ export type BankSyncShapedTransaction = {
 
 /**
  * Map Pluggy investment movements into the same shape Account sync uses.
- * CREDIT movements increase the investment account balance (positive amount);
- * DEBIT movements decrease it (negative). Fallback: BUY → debit, SELL/INTEREST → credit.
+ * Amounts are signed by their effect on the position (see signedMovementAmount).
  */
 export function mapInvestmentTransactions(
   movements: readonly PluggyInvestmentMovement[],
@@ -38,6 +37,13 @@ export function mapInvestmentTransactions(
   for (const movement of movements) {
     const date = toDateString(movement.date);
     if (date < startDate) {
+      continue;
+    }
+
+    if (
+      typeof movement.amount !== 'number' ||
+      !Number.isFinite(movement.amount)
+    ) {
       continue;
     }
 
@@ -68,24 +74,21 @@ export function mapInvestmentTransactions(
 
 function signedMovementAmount(movement: PluggyInvestmentMovement): number {
   const abs = Math.abs(movement.amount);
-  const movementType = (movement.movementType ?? '').toUpperCase();
-  if (movementType === 'CREDIT') {
-    return abs;
-  }
-  if (movementType === 'DEBIT') {
-    return -abs;
-  }
-
-  const type = (movement.type ?? '').toUpperCase();
-  if (type === 'BUY' || type === 'TAX' || type === 'TRANSFER') {
-    // TRANSFER without movementType: treat as outflow from the portfolio by default
-    if (type === 'TRANSFER') {
+  // The Actual account is the position itself, so the sign is the effect on
+  // the position's value: a purchase grows it, a sale or tax shrinks it.
+  switch ((movement.type ?? '').toUpperCase()) {
+    case 'BUY':
+      return abs;
+    case 'SELL':
+    case 'TAX':
       return -abs;
-    }
-    return type === 'BUY' || type === 'TAX' ? -abs : abs;
+    default:
+      // TRANSFER and unknown types: Pluggy movementType is the direction on
+      // the investment (CREDIT increases it, DEBIT decreases it).
+      return (movement.movementType ?? '').toUpperCase() === 'DEBIT'
+        ? -abs
+        : abs;
   }
-  // SELL, INTEREST, AMORTIZATION → credit the investment account
-  return abs;
 }
 
 function toDateString(date: string | Date): string {

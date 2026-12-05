@@ -3,29 +3,56 @@
 import { filterEligibleHoldings } from './aggregate-holdings';
 import type { PluggyInvestmentHolding } from './aggregate-holdings';
 
+export type PluggyInvestmentsPage = {
+  results?: PluggyInvestmentHolding[];
+  totalPages?: number;
+};
+
 export type PluggyInvestmentsClient = {
+  /** One page of holdings (1-based). */
   fetchInvestments: (
     itemId: string,
-  ) => Promise<
-    { results?: PluggyInvestmentHolding[] } | PluggyInvestmentHolding[]
-  >;
+    page: number,
+  ) => Promise<PluggyInvestmentsPage | PluggyInvestmentHolding[]>;
 };
+
+// Safety stop against a misbehaving `totalPages`; 500 holdings per page.
+const MAX_PAGES = 20;
 
 export async function fetchInvestmentsForItem(
   client: PluggyInvestmentsClient,
   itemId: string,
 ): Promise<PluggyInvestmentHolding[]> {
-  const response = await client.fetchInvestments(itemId);
-  const results = Array.isArray(response) ? response : (response.results ?? []);
+  // Pluggy pages results (default 20 per page). Reading only the first page
+  // would silently under-report the aggregate balance.
+  const results: PluggyInvestmentHolding[] = [];
+  let page = 1;
+  let totalPages = 1;
+  do {
+    const response = await client.fetchInvestments(itemId, page);
+    if (Array.isArray(response)) {
+      results.push(...response);
+      break;
+    }
+    results.push(...(response.results ?? []));
+    totalPages = response.totalPages ?? 1;
+    page += 1;
+  } while (page <= totalPages && page <= MAX_PAGES);
+
   return filterEligibleHoldings(
-    results
+    (results as RawHolding[])
       .map(normalizeHolding)
       .filter((h): h is PluggyInvestmentHolding => h != null),
   );
 }
 
-function normalizeHolding(
-  raw: PluggyInvestmentHolding,
+type RawHolding = Omit<PluggyInvestmentHolding, 'institutionName'> & {
+  institution?: { name?: string | null } | null;
+  institutionName?: string;
+};
+
+export function normalizeHolding(
+  raw: RawHolding,
 ): PluggyInvestmentHolding | null {
   if (!raw || typeof raw.id !== 'string') {
     return null;
@@ -42,6 +69,8 @@ function normalizeHolding(
     balance,
     status: raw.status,
     currencyCode: raw.currencyCode ?? 'BRL',
+    institutionName:
+      raw.institutionName ?? (raw.institution?.name?.trim() || undefined),
   };
 }
 

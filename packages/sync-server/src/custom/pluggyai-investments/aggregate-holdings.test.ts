@@ -36,6 +36,26 @@ describe('aggregate-holdings', () => {
     expect(balanceToCents(sum)).toBe(7724330);
   });
 
+  it('returns an exact two-decimal total (no float noise)', () => {
+    // Regression: real MeuPluggy item (14 holdings). The naive float sum was
+    // 37461.96000000001; the Contas Conectadas modal strips the dot and read
+    // it as 3746196000000001 cents, which overflows safeNumber (2^51).
+    const balances = [
+      1492.0, 1485.32, 1908.2, 1860.3, 1696.99, 1090.2, 1316.75, 2000.0, 2000.0,
+      1304.71, 1384.72, 10010.94, 8564.91, 1346.92,
+    ];
+    const holdings = balances.map((balance, index) => ({
+      id: `h${index}`,
+      name: `Holding ${index}`,
+      balance,
+    }));
+
+    const sum = sumHoldingBalances(holdings);
+
+    expect(sum).toBe(37461.96);
+    expect(String(sum)).toBe('37461.96');
+  });
+
   it('returns zero for an empty list', () => {
     expect(sumHoldingBalances([])).toBe(0);
     expect(balanceToCents(0)).toBe(0);

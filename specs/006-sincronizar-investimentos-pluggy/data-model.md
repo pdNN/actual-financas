@@ -2,6 +2,14 @@
 
 **Migrações SQL**: nenhuma.
 
+> **Emenda 2026-12-05 (prevalece)**: uma conta Actual **por posição**.
+> `accounts.account_id` = `pluggy-inv:{investmentId}` (o `investmentId` do
+> Pluggy, UUID). Entrada de listagem: `name` = nome do ativo, `institution` =
+> `investment.institution.name` (ou vazio), `balance` = `investment.balance` em
+> reais com 2 casas. Saldo no Actual = soma dos lançamentos; o ajuste de
+> valorização é uma transação com `imported_id = pluggy-inv-adjust:{accountId}:{AAAA-MM-DD}`,
+> `notes = 'Ajuste de valorização'`, sem categoria, sem payee. Sem migração.
+
 A feature reutiliza o schema Actual existente (`accounts`, `transactions`,
 `payees`) e um **identificador externo sintético** na coluna `accounts.account_id`.
 

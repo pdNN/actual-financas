@@ -2,7 +2,7 @@
 
 **Branch**: `006-sincronizar-investimentos-pluggy`
 **Criada em**: 2026-11-11
-**Status**: Rascunho (esclarecimentos 2026-12-04)
+**Status**: Emendada em 2026-12-05 — uma conta por posição (esclarecimentos 2026-12-04 e 2026-12-05)
 **Entrada**: Descrição do usuário: "Sincronizar investimentos da Pluggy (XP: CDB, fundos, ações) para o Actual Finanças — listar holdings nas Contas Conectadas e vincular como contas fora do orçamento com saldo atualizado"
 
 ---
@@ -25,119 +25,132 @@ despesas**. Esta feature não resolve despesas — ela reduz o atrito de
 assim, o valor imediato para o Pedro é concreto: os investimentos da XP já
 estão no Pluggy e hoje somem na porta do Actual.
 
-**MVP (após esclarecimentos)**: listar a corretora como conta vinculável,
-vincular **uma conta agregada por corretora** (ex.: “XP Investimentos”) com o
-**saldo total** dos investimentos, manter esse saldo atualizado **fora do
-orçamento**, e importar **movimentações** (aportes, resgates, juros etc.) como
-lançamentos. Importação de categorias Pluggy fica fora — ver Fora de Escopo.
+**MVP (após a emenda de 2026-12-05)**: listar **cada posição** do agregador
+(ação, fundo, CDB…) como conta vinculável, **na mesma granularidade do Meu
+Pluggy**; ao vincular, criar uma conta **fora do orçamento** com o saldo dessa
+posição, mantê-lo igual ao valor atual do agregador a cada sincronização
+(inclusive a valorização), e importar as **movimentações** da posição
+(aportes, resgates etc.) como lançamentos. Importação de categorias Pluggy fica
+fora — ver Fora de Escopo.
+
+> **Emenda 2026-12-05**: a decisão de 2026-12-04 (“uma conta agregada por
+> corretora”) foi **revertida**. O item do Meu Pluggy agrega várias corretoras
+> (uma conta “MeuPluggy” juntaria XP, Mercado Pago e outras sob um nome
+> enganoso) e o Pedro quer acompanhar cada posição como o Meu Pluggy mostra.
+> Onde o texto antigo falava em “conta agregada”, vale “conta por posição”.
 
 ---
 
 ## Cenários de Usuário e Testes _(obrigatório)_
 
-### História 1 — Ver e vincular a conta agregada da corretora (Prioridade: P1) 🎯 MVP
+### História 1 — Ver e vincular cada posição (Prioridade: P1) 🎯 MVP
 
-Como Pedro, quero que os investimentos da XP apareçam nas Contas Conectadas
-como **uma** entrada da corretora (não um item por CDB/fundo/ação), para eu
-vincular uma única conta “XP Investimentos” sem cadastrar saldo à mão.
+Como Pedro, quero que cada investimento do Meu Pluggy (ações, fundos, CDB…)
+apareça nas Contas Conectadas **como uma entrada própria, com o nome do
+ativo**, para eu vincular as posições da XP sem cadastrar saldo à mão.
 
 **Por que essa prioridade**: fecha o gap visível — o patrimônio existe no
-agregador e hoje é invisível no Actual. Sem o vínculo agregado, saldo e
-movimentações não têm onde pousar.
+agregador e hoje é invisível no Actual. Sem o vínculo, saldo e movimentações
+não têm onde pousar.
 
-**Teste independente**: com a XP já no Meu Pluggy e o item correspondente no
-Actual, abrir Contas Conectadas, ver a entrada agregada da corretora, vincular
-e confirmar que existe uma conta local reconhecível (ex.: “XP Investimentos”).
+**Teste independente**: com a XP no Meu Pluggy e o item no Actual, abrir
+Contas Conectadas, ver uma entrada por posição, vincular uma e confirmar que
+existe uma conta local com o nome do ativo.
 
 **Cenários de aceitação**:
 
-1. **Dado** que a XP está conectada no Meu Pluggy com pelo menos um
-   investimento ativo, **Quando** eu abro Contas Conectadas no Actual,
-   **Então** vejo uma entrada vinculável da corretora para os investimentos —
-   além das contas bancárias e cartões, e **sem** exigir um vínculo separado
-   por holding.
-2. **Dado** essa entrada listada, **Quando** eu a vinculo, **Então** passa a
-   existir no Actual **uma** conta agregada da corretora (ex.: “XP
-   Investimentos”), fora do orçamento, associada a essa conexão.
-3. **Dado** que eu já vinculei a conta agregada da corretora, **Quando** abro
-   Contas Conectadas de novo, **Então** essa entrada aparece como já
-   vinculada, sem oferecer um segundo vínculo duplicado.
-4. **Dado** que o Meu Pluggy mostra vários holdings com saldos, **Quando** a
-   entrada aparece para vincular, **Então** o nome é reconhecível como a
-   corretora/investimentos e o saldo exibido é a **soma** dos saldos líquidos
-   dos investimentos dessa conexão, em reais.
-5. **Dado** que a conexão só tem conta bancária e/ou cartão, sem nenhum
-   investimento, **Quando** abro Contas Conectadas, **Então** a lista de
-   contas bancárias e cartões continua funcionando como hoje — a ausência de
-   investimentos não quebra o fluxo existente.
+1. **Dado** que o Meu Pluggy tem investimentos ativos, **Quando** abro Contas
+   Conectadas, **Então** vejo **uma entrada por posição** (ex.: “BBDC4”,
+   “CDB - BANCO PAULISTA S.A.”), além das contas bancárias e cartões.
+2. **Dado** uma entrada de posição, **Quando** a vinculo, **Então** passa a
+   existir **uma** conta Actual para aquela posição, **fora do orçamento**,
+   associada a ela.
+3. **Dado** que já vinculei uma posição, **Quando** abro Contas Conectadas de
+   novo, **Então** ela aparece como já vinculada, sem oferecer vínculo
+   duplicado; as demais posições continuam disponíveis.
+4. **Dado** a lista de posições, **Quando** olho cada entrada, **Então** o nome
+   é o do ativo, a instituição é a que o agregador informa para ele, e o saldo
+   é o valor atual da posição, em reais, **sem** estourar a tela (o saldo
+   precisa ser exibido corretamente para qualquer valor, inclusive com
+   centavos quebrados).
+5. **Dado** que a conexão só tem conta bancária e/ou cartão, sem investimento,
+   **Quando** abro Contas Conectadas, **Então** o fluxo existente continua como
+   hoje.
+6. **Dado** posições totalmente resgatadas, **Quando** abro Contas Conectadas,
+   **Então** elas **não** são oferecidas para vincular.
 
 ---
 
-### História 2 — Saldo agregado atualizado, fora do orçamento (Prioridade: P2)
+### História 2 — Saldo de cada posição acompanha o agregador, fora do orçamento (Prioridade: P2)
 
-Como quem acompanha o patrimônio do casal, quero que o saldo da conta
-agregada da corretora se atualize quando eu sincronizar, e que esse saldo
-**não entre no orçamento de envelopes**, para eu ver o patrimônio sem
-distorcer “quanto sobra neste mês”.
+Como quem acompanha o patrimônio do casal, quero que o saldo de cada conta de
+posição seja **igual ao valor atual no Meu Pluggy** depois de sincronizar —
+inclusive a valorização (juros, cotação) — e que esse saldo **não entre no
+orçamento de envelopes**.
 
-**Por que essa prioridade**: vincular sem saldo atualizado vira cadastro
-estático; saldo no orçamento mentiria sobre dinheiro disponível para gastar.
-Vem depois da P1 porque só faz sentido com o vínculo já criado.
+**Por que essa prioridade**: vincular sem saldo fiel vira cadastro estático;
+saldo no orçamento mentiria sobre dinheiro disponível para gastar. O saldo
+mostrado na lateral do Actual é a soma dos lançamentos da conta; por isso a
+valorização precisa virar lançamento (ver RF-013).
 
-**Teste independente**: vincular a conta agregada, anotar o saldo, sincronizar
-depois de uma variação conhecida no Meu Pluggy (ou comparar com o total lá), e
-conferir no Actual o novo saldo total e que o disponível do orçamento não
-mudou por causa desse saldo.
+**Teste independente**: vincular uma posição, sincronizar depois de uma
+variação conhecida no Meu Pluggy e conferir que o saldo da conta bate com o
+valor lá, e que o disponível do orçamento não mudou.
 
 **Cenários de aceitação**:
 
-1. **Dado** a conta agregada da corretora já vinculada, **Quando** eu
-   sincronizo, **Então** o saldo dessa conta no Actual passa a refletir a
-   soma dos saldos líquidos atuais dos investimentos no agregador.
-2. **Dado** a conta agregada vinculada, **Quando** olho o orçamento do mês,
-   **Então** o saldo de investimento **não** aumenta nem reduz o valor
-   disponível para gastar (fica fora do orçamento).
-3. **Dado** que sincronizo duas vezes seguidas sem mudança no agregador,
-   **Quando** a segunda termina, **Então** o saldo permanece o mesmo — sem
-   contas duplicadas nem lançamentos fantasma só por re-sincronizar.
-4. **Dado** que todos os holdings da corretora foram resgatados ou ficaram
-   inativos no Meu Pluggy, **Quando** sincronizo, **Então** o Actual deixa
-   isso compreensível (saldo zerado e/ou indicação de que não há posição
-   ativa), sem apagar a conta vinculada sem o usuário perceber.
+1. **Dado** uma posição vinculada, **Quando** sincronizo, **Então** o saldo da
+   conta no Actual (soma dos lançamentos) é igual ao valor atual da posição no
+   agregador.
+2. **Dado** que o valor subiu ou caiu sem movimentação (valorização), **Quando**
+   sincronizo, **Então** aparece um lançamento “Ajuste de valorização” com a
+   diferença, e o saldo passa a bater.
+3. **Dado** uma posição vinculada, **Quando** olho o orçamento do mês, **Então**
+   o saldo **não** altera o valor disponível para gastar.
+4. **Dado** que sincronizo duas vezes seguidas sem mudança, **Quando** a
+   segunda termina, **Então** não surgem lançamentos novos nem contas
+   duplicadas. Várias sincronizações no mesmo dia **atualizam** o mesmo ajuste
+   do dia em vez de criar um por sincronização.
+5. **Dado** que a posição foi resgatada por completo no agregador, **Quando**
+   sincronizo, **Então** o saldo vai a zero (com o ajuste correspondente), sem
+   apagar a conta vinculada.
 
 ---
 
 ### História 3 — Movimentações entram como lançamentos (Prioridade: P3)
 
-Como Pedro, quero que aportes, resgates, juros e demais movimentações dos
-investimentos apareçam como lançamentos na conta agregada da corretora,
+Como Pedro, quero que aportes, resgates e demais movimentações de cada
+posição apareçam como lançamentos na conta daquela posição,
 para eu acompanhar o fluxo do patrimônio sem digitar na mão.
 
 **Por que essa prioridade**: o MVP inclui movimentações (decisão 2026-12-04);
 sem elas o saldo “pula” sem histórico. Vem depois de P1/P2 porque precisa da
-conta agregada e do sync de saldo como âncora.
+conta da posição e do sync de saldo como âncora.
 
-**Teste independente**: com a conta agregada vinculada, sincronizar um período
+**Teste independente**: com a conta da posição vinculada, sincronizar um período
 em que o Meu Pluggy mostra ao menos um aporte ou resgate, e conferir que o
 lançamento correspondente existe na conta do Actual com valor e sentido
 coerentes.
 
 **Cenários de aceitação**:
 
-1. **Dado** a conta agregada vinculada e movimentações de investimento no
-   agregador (aporte, resgate, juros etc.), **Quando** eu sincronizo,
-   **Então** essas movimentações aparecem como lançamentos na conta agregada
-   do Actual.
+1. **Dado** a conta da posição vinculada e movimentações dessa posição no
+   agregador (compra, venda, aporte, resgate…), **Quando** eu sincronizo,
+   **Então** essas movimentações aparecem como lançamentos na conta dela.
 2. **Dado** que sincronizo duas vezes o mesmo período, **Quando** a segunda
    termina, **Então** nenhum lançamento de movimentação foi duplicado.
 3. **Dado** um aporte ou resgate que também pode ter eco na conta corrente
    (TED/Pix), **Quando** os dois lados existem no sistema, **Então** o
    orçamento não conta o mesmo dinheiro duas vezes como despesa/receita — a
-   movimentação na conta de investimento permanece patrimônio fora do
+   movimentação na conta da posição permanece patrimônio fora do
    orçamento (alinhamento fino com detecção entre contas fica para a `008`
    quando couber).
 4. **Dado** que não há movimentações novas no agregador, **Quando**
-   sincronizo, **Então** não surgem lançamentos inventados.
+   sincronizo, **Então** não surgem lançamentos inventados (além do ajuste de
+   valorização, se o valor mudou).
+5. **Dado** que a leitura das movimentações de **qualquer** posição falha,
+   **Quando** sincronizo, **Então** a sincronização dessa conta falha com erro
+   visível, sem importar uma lista parcial.
 
 ---
 
@@ -173,24 +186,24 @@ claro; com sync desligado, ainda dá para criar/ajustar conta de investimento
 
 ### Casos de Borda
 
-- Conexão com **vários tipos** de investimento ao mesmo tempo (renda fixa,
-  fundo, ação) na mesma corretora — todos entram no **mesmo** saldo agregado.
-- Holding com saldo **zero** ou status inativo / resgate total, enquanto
-  outros holdings da mesma corretora seguem ativos.
+- Conexão com **vários tipos** de investimento (renda fixa, fundo, ação) — cada
+  posição é uma conta, com o tipo vindo do agregador.
+- Item que **agrega várias instituições** (como o “MeuPluggy”): cada posição
+  mostra a instituição que o agregador informa para ela, não o nome do item.
+- Mais de 20 posições no mesmo item — todas listadas (o agregador pagina).
+- Posição com saldo **zero** ou resgatada: não é oferecida; se já vinculada,
+  vai a zero no sync.
 - **Primeira listagem** quando o agregador demora ou devolve lista incompleta.
-- Mesmo CPF/titular já listado em conta corrente da XP — a conta agregada de
-  investimentos não deve ser confundida com a conta corrente na hora de
-  vincular.
-- Dois titulares/CPFs distintos visíveis no mesmo ecossistema XP — a listagem
-  cobre o que o consentimento da conexão já autoriza; não inventar filtro por
-  CPF além do que o agregador já expõe.
-- Investimento **novo** na corretora depois da primeira vinculação — entra no
-  saldo agregado na próxima sincronização, sem novo vínculo.
-- Corretora/conexão **sem** investimentos após ter tido — saldo agrega para
-  zero de forma compreensível.
+- Mesmo CPF/titular já listado em conta corrente da XP — a posição não deve ser
+  confundida com a conta corrente na hora de vincular.
+- Dois titulares distintos no mesmo ecossistema — listamos o que a conexão já
+  autoriza; sem filtro por CPF.
+- Posição **nova** depois da primeira vinculação — aparece para vincular na
+  próxima abertura de Contas Conectadas.
 - Re-sincronizar sem mudança de saldo nem de movimentações.
-- Usuário tenta vincular de novo a corretora já vinculada.
+- Usuário tenta vincular de novo a mesma posição.
 - Movimentação que depois é corrigida ou some no agregador.
+- Posição em **moeda estrangeira** — não é somada a BRL; ver Premissas.
 
 ---
 
@@ -198,22 +211,25 @@ claro; com sync desligado, ainda dá para criar/ajustar conta de investimento
 
 ### Requisitos Funcionais
 
-- **RF-001**: Sistema DEVE listar, na experiência de Contas Conectadas, os
-  investimentos do agregador Open Finance já configurado como **entrada
-  agregada por corretora/conexão** (não um item vinculável por holding), além
-  das contas bancárias e cartões.
-- **RF-002**: Sistema DEVE, ao vincular, criar **uma conta Actual agregada por
-  corretora** (ex.: “XP Investimentos”), cujo saldo é o total dos
-  investimentos dessa conexão.
-- **RF-003**: Sistema DEVE gravar e atualizar o **saldo líquido agregado**
-  dessa conta a partir do agregador, em BRL.
-- **RF-004**: Sistema DEVE tratar a conta agregada de investimento como
+- **RF-001**: Sistema DEVE listar, em Contas Conectadas, **cada posição** de
+  investimento do agregador Open Finance já configurado como uma entrada
+  vinculável própria (nome do ativo, instituição informada pelo agregador,
+  valor atual em BRL), além das contas bancárias e cartões, percorrendo todas
+  as páginas do agregador.
+- **RF-002**: Sistema DEVE, ao vincular, criar **uma conta Actual por posição**,
+  cujo saldo é o valor atual dessa posição.
+- **RF-003**: Sistema DEVE, a cada sincronização, deixar o saldo da conta
+  (soma dos lançamentos) **igual** ao valor atual da posição no agregador,
+  registrando a diferença não explicada por movimentações como lançamento
+  “Ajuste de valorização” (RF-013).
+- **RF-004**: Sistema DEVE tratar cada conta de posição como
   **fora do orçamento**, de modo que o saldo não altere o valor disponível
   para gastar no mês.
 - **RF-005**: Sistema NÃO DEVE duplicar vínculos nem contas quando a listagem
-  ou a sincronização for repetida para a mesma corretora/conexão.
-- **RF-006**: Sistema DEVE exibir nome reconhecível da corretora/agregação na
-  listagem e na conta vinculada.
+  ou a sincronização for repetida para a mesma posição.
+- **RF-006**: Sistema DEVE exibir o nome do ativo e a instituição informada pelo
+  agregador na listagem e na conta vinculada, e DEVE exibir o saldo
+  corretamente para qualquer valor (centavos incluídos).
 - **RF-007**: Sistema NÃO DEVE armazenar senha, token de acesso ao banco ou
   qualquer credencial bancária — nem em banco de dados, nem em log, nem em
   repositório.
@@ -225,26 +241,31 @@ claro; com sync desligado, ainda dá para criar/ajustar conta de investimento
 - **RF-010**: A documentação operacional DEVE declarar que investimentos
   transitam pelo mesmo agregador Open Finance já usado para conta/cartão, o
   escopo do consentimento e como revogá-lo.
-- **RF-011**: Sistema DEVE, no MVP, importar movimentações de investimento
-  (aportes, resgates, juros e afins) como lançamentos na conta agregada da
-  corretora, sem duplicar quando a sincronização for repetida.
+- **RF-011**: Sistema DEVE, no MVP, importar as movimentações de cada posição
+  (compras, vendas, aportes, resgates e afins) como lançamentos na conta dela,
+  sem duplicar quando a sincronização for repetida, e DEVE falhar de forma
+  visível — sem importar lista parcial — se a leitura de qualquer movimentação
+  falhar.
 - **RF-012**: Sistema NÃO DEVE, nesta feature, aplicar automaticamente
   categorias vindas do agregador a despesas de conta ou cartão.
+- **RF-013**: Sistema DEVE registrar a valorização (diferença entre o valor
+  atual da posição e a soma dos lançamentos) como **um** lançamento “Ajuste de
+  valorização” por conta e por dia, atualizado no lugar quando houver nova
+  sincronização no mesmo dia, e NÃO DEVE criá-lo quando a diferença for zero.
 
 ### Entidades-Chave
 
-- **Investimento (holding)**: posição patrimonial no agregador (ex.: CDB,
-  fundo, ação), com nome, tipo, saldo líquido em BRL e estado. **Não** vira
-  conta separada no Actual; alimenta o saldo (e as movimentações) da conta
-  agregada da corretora.
-- **Conta agregada de investimento**: uma conta Actual por corretora/conexão
-  (ex.: “XP Investimentos”), fora do orçamento; saldo = soma dos holdings;
-  recebe os lançamentos das movimentações sincronizadas.
-- **Movimentação de investimento**: evento de aporte, resgate, juros etc.
-  exposto pelo agregador; no Actual vira lançamento na conta agregada.
-- **Vínculo Contas Conectadas**: associação entre a corretora/conexão no
-  agregador e a conta agregada local, para listagem, deduplicação, saldo e
-  movimentações.
+- **Posição (holding)**: investimento no agregador (ex.: BBDC4, CDB, fundo),
+  com nome, tipo, instituição, valor atual em BRL e estado. **Vira uma conta**
+  no Actual.
+- **Conta de posição**: conta Actual por posição, fora do orçamento; saldo =
+  valor atual da posição; recebe as movimentações e o ajuste de valorização.
+- **Movimentação de investimento**: evento (compra, venda, aporte, resgate…)
+  exposto pelo agregador; no Actual vira lançamento na conta da posição.
+- **Ajuste de valorização**: lançamento diário que cobre a diferença entre o
+  valor atual e os lançamentos (juros, cotação).
+- **Vínculo Contas Conectadas**: associação entre a posição no agregador e a
+  conta local, para listagem, deduplicação, saldo e movimentações.
 - **Consentimento Open Finance**: a mesma autorização dada no banco/painel do
   agregador que já cobre a conexão; revogável fora deste sistema.
 
@@ -253,17 +274,17 @@ claro; com sync desligado, ainda dá para criar/ajustar conta de investimento
 ## Critérios de Sucesso _(obrigatório)_
 
 - **CS-001**: Com a XP conectada no Meu Pluggy e investimentos ativos lá, o
-  usuário encontra e vincula **uma** conta agregada da corretora no Actual,
-  sem cadastrar saldo manualmente e sem vincular holding a holding.
-- **CS-002**: Após vincular e sincronizar, o saldo da conta agregada no Actual
-  bate com a soma dos saldos líquidos dos investimentos no Meu Pluggy (mesma
-  referência de momento), em reais.
-- **CS-003**: O saldo da conta agregada de investimento não altera o total
-  disponível do orçamento do mês.
+  usuário vê **cada posição** em Contas Conectadas (sem erro de tela) e vincula
+  as que quiser, sem cadastrar saldo manualmente.
+- **CS-002**: Após vincular e sincronizar, o saldo de cada conta de posição bate
+  com o valor da posição no Meu Pluggy (mesma referência de momento), em reais
+  — também nas sincronizações seguintes, com valorização.
+- **CS-003**: O saldo das contas de posição não altera o total disponível do
+  orçamento do mês.
 - **CS-004**: Listar ou sincronizar duas vezes seguidas não cria conta,
   vínculo nem lançamento duplicado.
 - **CS-005**: Após sincronizar um período com movimentações no Meu Pluggy,
-  os lançamentos correspondentes existem na conta agregada do Actual.
+  os lançamentos correspondentes existem na conta da posição no Actual.
 - **CS-006**: Revogar o consentimento no banco/agregador interrompe a
   sincronização de investimentos na tentativa seguinte, com motivo
   compreensível.
@@ -287,7 +308,8 @@ claro; com sync desligado, ainda dá para criar/ajustar conta de investimento
 - Detecção genérica de transferências entre contas do casal como regra de
   orçamento completa — `008` (pode consumir depois o modelo desta feature;
   aqui só se exige que a conta de investimento não distorça o envelope).
-- Uma conta Actual **por holding** — rejeitado no esclarecimento 2026-12-04.
+- Uma conta agregada **por corretora/item** — decisão de 2026-12-04, revertida na emenda de 2026-12-05.
+- Visões agrupadas (por tipo, por corretora, total) — cabem a relatórios do Actual sobre as contas de posição; não nesta feature.
 - Carga histórica massiva ou backfill pesado fora do que o agregador já
   devolve sob demanda.
 - Enviar holdings a provider de IA só para “interpretar” o tipo do ativo — o
@@ -306,13 +328,15 @@ claro; com sync desligado, ainda dá para criar/ajustar conta de investimento
 - Locale e moeda: pt-BR / BRL.
 - Volume típico: dezenas de holdings e movimentações por conexão;
   sincronização sob demanda pelo usuário, não contínua.
-- Conta de investimento agregada entra **fora do orçamento** por padrão.
+- Contas de posição entram **fora do orçamento** por padrão.
+- Posição em moeda diferente de BRL não é convertida nem somada: o valor é
+  tratado como informado e a diferença de moeda fica para depois.
 - Titularidade: listamos o que a conexão autorizada no agregador já devolve;
   não filtramos por CPF na primeira versão além do que a conexão já expõe.
 - Categorias desconhecidas ou externas **não** são auto-aplicadas (RF-012).
 - A `002` permanece a fonte de verdade do cartão; esta feature só acrescenta
   investimentos.
-- Modelo de conta: **agregado por corretora** (esclarecimento 2026-12-04).
+- Modelo de conta: **uma conta por posição** (esclarecimento 2026-12-05; substitui o de 2026-12-04).
 - MVP inclui **movimentações** como lançamentos (esclarecimento 2026-12-04).
 
 ---
@@ -365,3 +389,17 @@ claro; com sync desligado, ainda dá para criar/ajustar conta de investimento
   lançamentos no Actual?
   **R**: Também importar movimentações no MVP (aportes, resgates, juros etc.
   como lançamentos).
+
+### Sessão 2026-12-05
+
+- **P**: Você quer manter o agregado por item ou mudar a spec para uma conta por
+  posição, como o Meu Pluggy mostra?
+  **R**: Uma conta por posição. (Motivo: o item “MeuPluggy” agrega várias
+  corretoras; o Pedro quer a granularidade do Meu Pluggy.)
+
+- **Decisões de desenho derivadas (a confirmar na revisão do plano)**:
+  nome da conta = nome do ativo; instituição = a informada pelo agregador para
+  a posição; o saldo acompanha o agregador por meio de um lançamento “Ajuste de
+  valorização” por dia (RF-013), porque o saldo exibido pelo Actual é a soma
+  dos lançamentos; posição resgatada não é listada e, se já vinculada, vai a
+  zero.

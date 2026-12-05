@@ -18,9 +18,9 @@ export {
 export { isConsentFailure, investmentSyncErrorMessage } from './consent-errors';
 
 export {
-  buildAggregateAccount,
-  type PluggyInvestmentAggregateAccount,
-} from './build-aggregate-account';
+  buildPositionAccounts,
+  type PluggyInvestmentPositionAccount,
+} from './build-position-accounts';
 
 export {
   mapInvestmentTransactions,
@@ -35,8 +35,13 @@ export {
 
 export {
   fetchInvestmentsForItem,
+  normalizeHolding,
   type PluggyInvestmentsClient,
 } from './fetch-investments-for-item';
+
+export { createItemHoldingsCache } from './item-holdings-cache';
+
+export { findHolding } from './find-holding';
 
 export {
   fetchInvestmentTransactionsForHoldings,

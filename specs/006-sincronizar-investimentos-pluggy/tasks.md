@@ -193,3 +193,28 @@ Testes (vermelho) → implementação pura custom → hooks CUSTOM HTTP/UI → v
 - Não marcar tarefa como feita com teste vermelho.
 - Spikes opcionais S-1/S-2 do `research.md` podem ser feitos no início da US3 se o sinal real divergir da fixture.
 - Categorias Pluggy: **fora** — nenhuma tarefa de mapeamento de categoria.
+
+---
+
+## Fase 8 — Emenda 2026-12-05: uma conta por posição
+
+> Substitui o modelo agregado das fases 2–5. Testes primeiro (vermelho), depois
+> implementação. Tarefas T001–T046 acima ficam como histórico do modelo agregado.
+
+### Testes (falhar primeiro)
+
+- [x] T047 [P] `packages/sync-server/src/custom/pluggyai-investments/synthetic-id.test.ts`: id `pluggy-inv:{investmentId}`, round-trip, rejeita id antigo vazio
+- [x] T048 [P] `packages/sync-server/src/custom/pluggyai-investments/build-position-accounts.test.ts`: uma entrada por posição elegível (nome do ativo, instituição do agregador, saldo com 2 casas, `type: 'INVESTMENT'`); exclui `TOTAL_WITHDRAWAL`; regressão do saldo que estourava `safeNumber`
+- [x] T049 [P] `packages/sync-server/src/custom/pluggyai-investments/build-investment-sync-response.test.ts`: saldo e movimentações de **uma** posição; posição `TOTAL_WITHDRAWAL` → saldo 0
+- [x] T050 [P] `packages/loot-core/src/custom/pluggyai-investment-account.test.ts`: cálculo do ajuste de valorização (delta; zero não cria; mesmo dia atualiza o mesmo lançamento)
+- [x] T051 Confirmar vermelho de T047–T050
+
+### Implementação
+
+- [x] T052 `synthetic-id.ts` + `build-position-accounts.ts` (substitui `build-aggregate-account.ts`) + `fetch-investments-for-item.ts` com instituição
+- [x] T053 `build-investment-sync-response.ts` e branch `/transactions` em `app-pluggyai.js`: busca a posição por id (`fetchInvestment`) e as movimentações dela
+- [x] T054 `packages/loot-core/src/custom/pluggyai-investment-account.ts`: ajuste de valorização; chamada em `packages/loot-core/src/server/accounts/sync.ts` (bloco `CUSTOM`, sync não inicial)
+- [x] T055 `useBuiltInBankSyncProviders.ts`: nome do ativo, instituição do agregador, saldo em centavos para a lista
+- [x] T056 Atualizar `data-model.md` e `contracts/pluggyai-investments.md` ao modelo por posição (nota de emenda); `quickstart.md` ao validar com o Meu Pluggy real
+- [ ] T057 [Pedro] Conferir no Meu Pluggy real: posições listadas, saldo igual ao do Meu Pluggy após 2 syncs, ajuste de valorização
+- [x] T058 `yarn typecheck && yarn lint && yarn test` verdes

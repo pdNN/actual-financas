@@ -8,6 +8,8 @@ export type PluggyInvestmentHolding = {
   balance: number;
   status?: string;
   currencyCode?: string;
+  /** Institution the aggregator reports for this position (may differ from the item). */
+  institutionName?: string;
 };
 
 export function isEligibleHolding(holding: PluggyInvestmentHolding): boolean {
@@ -26,13 +28,19 @@ export function filterEligibleHoldings(
   return holdings.filter(isEligibleHolding);
 }
 
+/**
+ * Sum in whole cents, then convert back: adding BRL floats directly yields
+ * noise like 37461.96000000001, which downstream code reads as a huge amount.
+ * The result always has at most two decimals.
+ */
 export function sumHoldingBalances(
   holdings: readonly PluggyInvestmentHolding[],
 ): number {
-  return filterEligibleHoldings(holdings).reduce(
-    (total, holding) => total + holding.balance,
+  const cents = filterEligibleHoldings(holdings).reduce(
+    (total, holding) => total + balanceToCents(holding.balance),
     0,
   );
+  return cents / 100;
 }
 
 export function balanceToCents(balance: number): number {

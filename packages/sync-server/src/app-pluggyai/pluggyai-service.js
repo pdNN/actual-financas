@@ -142,17 +142,23 @@ export const pluggyaiService = {
   // >>> CUSTOM: actual-financas — Pluggy investments client accessors
   getClient: fileId => getPluggyClient(fileId),
 
-  getInvestmentsByItemId: async (itemId, fileId) => {
+  // One page of holdings; fetchInvestmentsForItem walks the pages.
+  getInvestmentsPageByItemId: async (itemId, page, fileId) => {
     const client = getPluggyClient(fileId);
-    const response = await client.fetchInvestments(itemId);
-    return response?.results ?? response ?? [];
+    return client.fetchInvestments(itemId, undefined, {
+      page,
+      pageSize: 500,
+    });
   },
 
-  getAllInvestmentTransactions: async (investmentId, startDate, fileId) => {
+  getInvestmentById: async (investmentId, fileId) => {
     const client = getPluggyClient(fileId);
-    return client.fetchAllInvestmentTransactions(investmentId, {
-      from: startDate,
-    });
+    return client.fetchInvestment(investmentId);
+  },
+
+  getAllInvestmentTransactions: async (investmentId, fileId) => {
+    const client = getPluggyClient(fileId);
+    return client.fetchAllInvestmentTransactions(investmentId);
   },
   // <<< CUSTOM
 };
