@@ -100,6 +100,7 @@ resource "google_project_service" "mcp" {
     "artifactregistry.googleapis.com",
     "secretmanager.googleapis.com",
     "logging.googleapis.com",
+    "cloudscheduler.googleapis.com",
   ])
 
   project            = var.project_id
@@ -152,6 +153,8 @@ resource "google_project_iam_member" "tf_deployer_mcp" {
     "roles/serviceusage.serviceUsageAdmin",
     # Filtro que exclui o log de requisições do Cloud Run.
     "roles/logging.configWriter",
+    # Job do Cloud Scheduler (spec 012).
+    "roles/cloudscheduler.admin",
   ])
 
   project = var.project_id
@@ -281,8 +284,9 @@ resource "google_cloud_run_v2_service" "mcp" {
   }
 
   template {
-    service_account                  = google_service_account.mcp_runtime.email
-    timeout                          = "60s"
+    service_account = google_service_account.mcp_runtime.email
+    # 012: sync de bancos dentro da req do Scheduler pode passar de 60 s.
+    timeout                          = "300s"
     max_instance_request_concurrency = 8
 
     # No máximo UMA instância: limita custo e memória e permite manter o cache
@@ -324,6 +328,18 @@ resource "google_cloud_run_v2_service" "mcp" {
         mount_path = "/segredos"
       }
 
+      # 012: segura a instância com CPU (e boost) até a abertura assentar.
+      startup_probe {
+        http_get {
+          path = "/pronto"
+          port = 8080
+        }
+        initial_delay_seconds = 0
+        timeout_seconds       = 20
+        period_seconds        = 30
+        failure_threshold     = 3
+      }
+
       env {
         name  = "URL_PUBLICA"
         value = local.mcp_url_publica
@@ -351,6 +367,27 @@ resource "google_cloud_run_v2_service" "mcp" {
       env {
         name  = "ORIGENS_PERMITIDAS_CIDR"
         value = var.mcp_origens_permitidas_cidr
+      }
+
+      # 012: e-mail da SA do agendador (rota /interno); ausente = rota 404.
+      dynamic "env" {
+        for_each = var.mcp_servico_ativo ? [1] : []
+        content {
+          name  = "SINCRONIZADOR_EMAIL"
+          value = google_service_account.mcp_scheduler[0].email
+        }
+      }
+      env {
+        name  = "SYNC_BANCOS_ATIVA"
+        value = "true"
+      }
+      env {
+        name  = "SYNC_BANCOS_INTERVALO_MIN"
+        value = "120"
+      }
+      env {
+        name  = "SYNC_BANCOS_ALERTA_HORAS"
+        value = "12"
       }
 
       dynamic "env" {

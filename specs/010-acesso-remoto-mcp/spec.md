@@ -420,6 +420,9 @@ referências; suas regras viraram as de escrita, RF-029 a RF-037.)_
   documentação, em menos de 10 minutos e sem digitar nem colar nenhum segredo.
 - **CS-002**: A primeira pergunta depois de uma autorização nova é respondida em
   menos de 30 segundos; as seguintes, em segundos.
+  _(Pendência de partida a frio / abertura do orçamento na prática: ver
+  `specs/012-mcp-remoto-agil-dados-frescos/` — sonda `/pronto`, fases cronometradas
+  e sincronização agendada com bancos.)_
 - **CS-003**: Para a mesma pergunta e o mesmo estado do orçamento, os totais
   devolvidos pelo celular batem, ao centavo, com os do Mac.
 - **CS-004**: 100% das tentativas de consulta sem autorização válida, ou de pessoa

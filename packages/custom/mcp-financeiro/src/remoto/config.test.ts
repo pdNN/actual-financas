@@ -101,4 +101,50 @@ describe('loadConfig', () => {
       false,
     );
   });
+
+  it('aplica padrões das variáveis de sincronização de bancos (012)', () => {
+    const result = loadConfig(base);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.config.sincronizadorEmail).toBeUndefined();
+    expect(result.config.syncBancosAtiva).toBe(true);
+    expect(result.config.syncBancosIntervaloMin).toBe(120);
+    expect(result.config.syncBancosAlertaHoras).toBe(12);
+  });
+
+  it('lê SINCRONIZADOR_EMAIL e as flags/números de sync de bancos', () => {
+    const result = loadConfig({
+      ...base,
+      SINCRONIZADOR_EMAIL:
+        'mcp-scheduler@actual-financas.iam.gserviceaccount.com',
+      SYNC_BANCOS_ATIVA: 'false',
+      SYNC_BANCOS_INTERVALO_MIN: '90',
+      SYNC_BANCOS_ALERTA_HORAS: '6',
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.config.sincronizadorEmail).toBe(
+      'mcp-scheduler@actual-financas.iam.gserviceaccount.com',
+    );
+    expect(result.config.syncBancosAtiva).toBe(false);
+    expect(result.config.syncBancosIntervaloMin).toBe(90);
+    expect(result.config.syncBancosAlertaHoras).toBe(6);
+  });
+
+  it('rejeita SYNC_BANCOS_ATIVA inválida e números inválidos', () => {
+    expect(loadConfig({ ...base, SYNC_BANCOS_ATIVA: 'talvez' }).ok).toBe(false);
+    expect(loadConfig({ ...base, SYNC_BANCOS_INTERVALO_MIN: '0' }).ok).toBe(
+      false,
+    );
+    expect(loadConfig({ ...base, SYNC_BANCOS_ALERTA_HORAS: 'abc' }).ok).toBe(
+      false,
+    );
+  });
+
+  it('trata SINCRONIZADOR_EMAIL vazio como ausente', () => {
+    const result = loadConfig({ ...base, SINCRONIZADOR_EMAIL: '  ' });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.config.sincronizadorEmail).toBeUndefined();
+  });
 });

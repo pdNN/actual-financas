@@ -259,6 +259,23 @@ Sem o Mac, por qualquer navegador ou pelo app do GCP:
 | Invalidar **tudo**, até tokens já emitidos | Secret Manager ▸ `financas-mcp-segredo` ▸ nova versão (≥ 32 bytes em base64) e desativar a anterior; nova revisão | Na nova revisão |
 | Desligar o serviço                         | Cloud Run ▸ `financas-mcp` ▸ remover `allUsers` do invoker                                                        | Imediato        |
 
+### Sincronização agendada com bancos (spec 012)
+
+Job Cloud Scheduler `financas-mcp-sync` (4×/dia, `America/Sao_Paulo`) chama `POST /interno/sincronizar` com OIDC da SA `mcp-scheduler`. Terraform: `mcp-remoto-sync.tf`.
+
+```bash
+# Pausar só a sincronização (sem derrubar o MCP)
+gcloud scheduler jobs pause financas-mcp-sync --location us-east1 --project actual-financas
+
+# Rodar uma sincronização manual (ainda exige o token OIDC da SA)
+gcloud scheduler jobs run financas-mcp-sync --location us-east1 --project actual-financas
+
+# Histórico recente do job
+gcloud scheduler jobs describe financas-mcp-sync --location us-east1 --project actual-financas
+
+# Interruptor no serviço (nova revisão): SYNC_BANCOS_ATIVA=false
+```
+
 ## Terceiros que recebem dados
 
 Exigência do princípio VIII da constituição: todo terceiro em uso está declarado aqui, para que o Pedro e a Julia saibam para onde os dados vão. Ao incluir um terceiro novo, declare-o neste quadro **antes** de ele receber qualquer dado.
@@ -269,6 +286,7 @@ Exigência do princípio VIII da constituição: todo terceiro em uso está decl
 | **Pluggy / Meu Pluggy** (agregador de Open Finance)                                                                                         | Spec 002 (cartão/conta) e spec 006 (investimentos agregados por corretora). Enquanto durar o consentimento, transitam e ficam no agregador dados de conta, cartão, saldo, extrato, fatura, **posições e movimentações de investimento**. **As credenciais bancárias nunca passam por nós**: a autenticação é entre o Pedro e o banco. O consentimento vence e precisa ser renovado.                                                                                                                                                                                                                                                                                              | Pelo app do banco (Open Finance → consentimentos) ou pelo painel [meu.pluggy.ai](https://meu.pluggy.ai). Não depende de nós.                                                                                                                                          |
 | **Anthropic / Claude e outros provedores de IA** (assistente financeiro, local e remoto)                                                    | Passa a receber, nas respostas das consultas, descrição, valor, data, categoria e payee do orçamento; e, ao escrever, o que o próprio assistente decide gravar passa por ele. Número de conta, cartão, CNPJ, senha e token são mascarados antes de chegar ao assistente. O CPF que aparece na descrição ou no payee de uma transação **também chega** (constituição 2.1.0, decisão do Pedro), mas nunca é gravado em log nem no repositório. A credencial do Actual fica só no Chaveiro do Pedro (uso local) ou no Secret Manager (serviço remoto), nunca no repositório. **Cada provedor de IA conectado ao conector remoto (Claude, ChatGPT, outros) recebe essas respostas.** | Encerrar o acesso (`acessos encerrar`/`encerrar-todos`, ver [Serviço remoto](#serviço-remoto-do-assistente-financeiro-cloud-run)) e remover o conector no provedor; no uso local, apagar os itens `actual-financas-mcp` do Chaveiro. O servidor da VM não é alterado. |
 | **Google Cloud** (Cloud Logging, backup e state em GCS; **Cloud Run, Artifact Registry, Secret Manager e Cloud Storage do serviço remoto**) | Logs de stdout/stderr dos containers, sem o access log do Caddy. O serviço remoto roda no Cloud Run: processa as consultas e escritas em memória (cópia do orçamento em `/tmp`), guarda **só a lista de acessos** (rótulo, pessoa, datas, hashes) num objeto do Cloud Storage, e mantém no Secret Manager o token do Actual e as chaves do serviço. O log de requisições do Cloud Run (URL e IP) é **excluído**; só a auditoria sem PII é mantida. Detalhes em [Logs](#logs) e [Serviço remoto](#serviço-remoto-do-assistente-financeiro-cloud-run).                                                                                                                             | Remover o driver `gcplogs` do `docker-compose.prod.yml`; a retenção do bucket `_Default` é de 30 dias. Serviço remoto: desligar o acesso público do Cloud Run ou `terraform destroy` do `mcp-remoto.tf`.                                                              |
+| **Cloud Scheduler** (job `financas-mcp-sync`, spec 012)                                                                                     | **Não recebe dado financeiro.** Só dispara `POST /interno/sincronizar` com um ID token OIDC da conta de serviço `mcp-scheduler` (sem papéis no projeto). O serviço verifica o token e sincroniza bancos via o Actual.                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Pausar ou apagar o job (`gcloud scheduler jobs pause/delete financas-mcp-sync`) ou `mcp_sync_ativo = false` + apply; ou `SYNC_BANCOS_ATIVA=false` no Cloud Run.                                                                                                       |
 
 Detalhes e fontes:
 

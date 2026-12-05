@@ -66,6 +66,73 @@ describe('montarServicoRemoto', () => {
     ).toBe(200);
   });
 
+  it('GET /pronto responde 200 com config válida e inválida', async () => {
+    const { url } = await subir(envOk());
+    expect((await fetch(`${url}/pronto`)).status).toBe(200);
+
+    const montado = montarServicoRemoto({
+      env: { ...envOk(), SEGREDO_MESTRE: 'curto' },
+      abrirOrcamento: async () => ({
+        ...fonteFalsa(),
+        sync: async () => undefined,
+      }),
+      lerPessoas: async () => undefined,
+      obterTokenGcs: async () => 'x',
+      estadoEmMemoria: true,
+      escrever: () => undefined,
+    });
+    servidor = await new Promise<Server>(ok => {
+      const s = montado.app.listen(0, '127.0.0.1', () => ok(s));
+    });
+    const urlInvalida = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
+    expect((await fetch(`${urlInvalida}/pronto`)).status).toBe(200);
+  });
+
+  it('abertura resiliente: Actual falha 2× e volta; consulta seguinte funciona (012)', async () => {
+    let tentativas = 0;
+    const linhas: string[] = [];
+    const fonte = fonteFalsa();
+    const montado = montarServicoRemoto({
+      env: envOk(),
+      abrirOrcamento: async () => {
+        tentativas += 1;
+        if (tentativas <= 2) {
+          throw new Error('network-failure temporario');
+        }
+        return { ...fonte, sync: async () => undefined };
+      },
+      lerPessoas: async () => JSON.stringify({ pedro: 'pedro@exemplo.com' }),
+      obterTokenGcs: async () => 'token-falso',
+      estadoEmMemoria: true,
+      escrever: l => linhas.push(l),
+      esperasAberturaMs: [5, 5],
+      esperaAberturaMs: 1,
+    });
+    servidor = await new Promise<Server>(ok => {
+      const s = montado.app.listen(0, '127.0.0.1', () => ok(s));
+    });
+    const url = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
+
+    // Antes da 3ª tentativa: quem espera além do limite vê o último erro.
+    await new Promise(r => setTimeout(r, 20));
+    expect(tentativas).toBeGreaterThanOrEqual(1);
+    const logCedo = linhas.join('\n');
+    expect(logCedo).toContain('"resultado":"erro"');
+
+    // Espera retentativas curtas (5+5 ms) até sucesso.
+    await new Promise(r => setTimeout(r, 80));
+    expect(tentativas).toBe(3);
+    const okLinha = linhas.find(
+      l => l.includes('orcamento_aberto') && l.includes('"resultado":"ok"'),
+    );
+    expect(okLinha).toBeDefined();
+    expect(okLinha).toContain('"tentativa":3');
+
+    // /pronto e /saude seguem ok sem reinício.
+    expect((await fetch(`${url}/saude`)).status).toBe(200);
+    expect((await fetch(`${url}/pronto`)).status).toBe(200);
+  });
+
   it('com configuração inválida: sobe em modo de recusa total e registra só o NOME da variável', async () => {
     const linhas: string[] = [];
     const montado = montarServicoRemoto({

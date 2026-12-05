@@ -15,7 +15,11 @@ const EVENTOS = new Set([
   'recusado',
   'configuracao_invalida',
   'estado_conflito',
+  'sync_bancos',
 ]);
+
+const ORIGENS = new Set(['agendada']);
+const FASES_MS_CAMPOS = ['subida', 'preparo', 'recebimento', 'total'] as const;
 
 const RESULTADOS = new Set([
   'ok',
@@ -73,6 +77,26 @@ function limparErro(valor: string): string {
  * A entrada é deliberadamente `Record<string, unknown>`: vem de código que pode
  * carregar campos extras, e é justamente isso que esta função descarta.
  */
+function fasesMsValidas(
+  valor: unknown,
+): Record<(typeof FASES_MS_CAMPOS)[number], number> | null {
+  if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) {
+    return null;
+  }
+  const obj = valor as Record<string, unknown>;
+  const saida: Record<string, number> = {};
+  for (const campo of FASES_MS_CAMPOS) {
+    const n = obj[campo];
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) return null;
+    saida[campo] = n;
+  }
+  // Lista fechada: qualquer chave além das quatro invalida o objeto.
+  for (const chave of Object.keys(obj)) {
+    if (!(FASES_MS_CAMPOS as readonly string[]).includes(chave)) return null;
+  }
+  return saida as Record<(typeof FASES_MS_CAMPOS)[number], number>;
+}
+
 export function montarLinha(
   entrada: Record<string, unknown>,
   agora: Date,
@@ -90,6 +114,9 @@ export function montarLinha(
     risco,
     irreversivel,
     erro,
+    origem,
+    tentativa,
+    fases_ms,
   } = entrada;
   if (typeof evento !== 'string' || !EVENTOS.has(evento)) return null;
   if (typeof resultado !== 'string' || !RESULTADOS.has(resultado)) return null;
@@ -100,7 +127,10 @@ export function montarLinha(
     return null;
   }
 
-  const linha: Record<string, string | number | boolean> = {
+  const linha: Record<
+    string,
+    string | number | boolean | Record<string, number>
+  > = {
     ts: agora.toISOString(),
     servico: 'financas-mcp',
     evento,
@@ -143,6 +173,20 @@ export function montarLinha(
   }
   if (typeof variavel === 'string' && /^[A-Z0-9_]{1,60}$/.test(variavel)) {
     linha.variavel = variavel;
+  }
+  if (typeof origem === 'string' && ORIGENS.has(origem)) {
+    linha.origem = origem;
+  }
+  if (
+    typeof tentativa === 'number' &&
+    Number.isInteger(tentativa) &&
+    tentativa >= 1
+  ) {
+    linha.tentativa = tentativa;
+  }
+  const fases = fasesMsValidas(fases_ms);
+  if (fases !== null) {
+    linha.fases_ms = fases;
   }
   return JSON.stringify(linha);
 }

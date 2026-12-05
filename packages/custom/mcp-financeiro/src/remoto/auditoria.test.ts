@@ -248,3 +248,109 @@ describe('telemetria do orçamento e das falhas', () => {
     expect(erro.length).toBeLessThanOrEqual(240);
   });
 });
+
+describe('telemetria 012 (sync_bancos, fases_ms, origem, tentativa)', () => {
+  it('aceita sync_bancos com origem, duracao_ms e resultados permitidos', () => {
+    for (const resultado of ['ok', 'erro', 'desligado', 'limitado']) {
+      const linha = montarLinha(
+        {
+          evento: 'sync_bancos',
+          resultado,
+          origem: 'agendada',
+          duracao_ms: 41230,
+        },
+        AGORA,
+      ) as string;
+      expect(JSON.parse(linha)).toEqual({
+        ts: '2026-10-25T18:40:12.345Z',
+        servico: 'financas-mcp',
+        evento: 'sync_bancos',
+        resultado,
+        origem: 'agendada',
+        duracao_ms: 41230,
+      });
+    }
+  });
+
+  it('aceita fases_ms e tentativa em orcamento_aberto', () => {
+    const linha = montarLinha(
+      {
+        evento: 'orcamento_aberto',
+        resultado: 'ok',
+        duracao_ms: 33300,
+        tentativa: 2,
+        fases_ms: {
+          subida: 3200,
+          preparo: 800,
+          recebimento: 31400,
+          total: 33300,
+        },
+      },
+      AGORA,
+    ) as string;
+    expect(JSON.parse(linha)).toMatchObject({
+      evento: 'orcamento_aberto',
+      tentativa: 2,
+      fases_ms: {
+        subida: 3200,
+        preparo: 800,
+        recebimento: 31400,
+        total: 33300,
+      },
+    });
+  });
+
+  it('descarta campo extra e nunca deixa e-mail, token ou valores na linha', () => {
+    const linha = montarLinha(
+      {
+        evento: 'sync_bancos',
+        resultado: 'ok',
+        origem: 'agendada',
+        duracao_ms: 100,
+        email: 'mcp-scheduler@exemplo.com',
+        token: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.abc',
+        valor: -9876.54,
+        descricao: 'Padaria XYZ',
+        conta: 'Nubank',
+        extra: 'lixo',
+      },
+      AGORA,
+    ) as string;
+    const obj = JSON.parse(linha) as Record<string, unknown>;
+    expect(Object.keys(obj).sort()).toEqual([
+      'duracao_ms',
+      'evento',
+      'origem',
+      'resultado',
+      'servico',
+      'ts',
+    ]);
+    for (const proibido of [
+      'mcp-scheduler@exemplo.com',
+      'eyJhbGciOi',
+      '9876',
+      'Padaria',
+      'Nubank',
+      'lixo',
+    ]) {
+      expect(linha).not.toContain(proibido);
+    }
+  });
+
+  it('descarta fases_ms, origem e tentativa inválidos', () => {
+    const linha = montarLinha(
+      {
+        evento: 'orcamento_aberto',
+        resultado: 'ok',
+        origem: 'manual',
+        tentativa: 0,
+        fases_ms: { subida: 1, preparo: 'x', recebimento: 2, total: 3 },
+      },
+      AGORA,
+    ) as string;
+    const obj = JSON.parse(linha);
+    expect(obj).not.toHaveProperty('origem');
+    expect(obj).not.toHaveProperty('tentativa');
+    expect(obj).not.toHaveProperty('fases_ms');
+  });
+});

@@ -133,6 +133,15 @@ describe('fonteDeAberturaAssincrona', () => {
     );
   });
 
+  it('passando do tempo com último erro ⇒ propaga esse erro (012)', async () => {
+    const ultimo = new Error('actual fora do ar');
+    const f = fonteDeAberturaAssincrona(
+      new Promise<FonteComSync>(() => undefined),
+      { esperaMaxMs: 10, ultimoErro: () => ultimo },
+    );
+    await expect(f.listAccounts()).rejects.toThrow('actual fora do ar');
+  });
+
   it('erro na abertura chega às leituras como o erro original', async () => {
     const f = fonteDeAberturaAssincrona(
       Promise.reject(new Error('invalid or expired session token')),

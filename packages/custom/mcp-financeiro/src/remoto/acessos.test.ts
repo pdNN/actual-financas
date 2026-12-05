@@ -453,4 +453,70 @@ describe('parseEstado', () => {
     expect(() => parseEstado({ versao: 2 })).toThrow();
     expect(() => parseEstado(null)).toThrow();
   });
+
+  it('aceita sincronizacaoBancos ausente, válido ou inválido (012)', () => {
+    const sem = parseEstado({ versao: 1, acessos: {} });
+    expect(sem.sincronizacaoBancos).toBeUndefined();
+
+    const valido = parseEstado({
+      versao: 1,
+      acessos: {},
+      sincronizacaoBancos: {
+        ultimaTentativaEm: '2026-12-04T15:00:07.120Z',
+        resultado: 'ok',
+        ultimoSucessoEm: '2026-12-04T15:00:07.120Z',
+        origem: 'agendada',
+        duracaoMs: 41230,
+      },
+    });
+    expect(valido.sincronizacaoBancos).toEqual({
+      ultimaTentativaEm: '2026-12-04T15:00:07.120Z',
+      resultado: 'ok',
+      ultimoSucessoEm: '2026-12-04T15:00:07.120Z',
+      origem: 'agendada',
+      duracaoMs: 41230,
+    });
+
+    expect(() =>
+      parseEstado({
+        versao: 1,
+        acessos: {},
+        sincronizacaoBancos: {
+          ultimaTentativaEm: '2026-12-04T15:00:07.120Z',
+          resultado: 'talvez',
+          ultimoSucessoEm: null,
+          origem: 'agendada',
+          duracaoMs: 1,
+        },
+      }),
+    ).toThrow();
+  });
+
+  it('preserva sincronizacaoBancos ao conceder um acesso', () => {
+    const comSync = parseEstado({
+      versao: 1,
+      acessos: {},
+      sincronizacaoBancos: {
+        ultimaTentativaEm: '2026-12-04T15:00:07.120Z',
+        resultado: 'erro',
+        ultimoSucessoEm: '2026-12-03T12:00:00.000Z',
+        origem: 'agendada',
+        duracaoMs: 900,
+      },
+    });
+    const depois = conceder(
+      comSync,
+      {
+        id: 'a_1',
+        rotulo: 'celular do Pedro',
+        pessoa: 'pedro',
+        cliente: 'Claude',
+        now: T0,
+        refreshHash: 'sha256:r0',
+      },
+      REGRAS_PADRAO,
+    );
+    expect(depois.sincronizacaoBancos).toEqual(comSync.sincronizacaoBancos);
+    expect(depois.acessos.a_1.estado).toBe('ativo');
+  });
 });
