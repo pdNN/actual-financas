@@ -1,134 +1,85 @@
-# Especificação: Livro de categorização MCP e correções
+# Especificação: Categorização em lote no MCP (escopo slim)
 
-**Branch**: `013-livro-categorizacao-mcp`
+**Branch**: `013-livro-categorizacao-mcp` _(nome histórico; escopo slim confirmado em 2026-12-05)_
 **Criada em**: 2026-12-05
-**Status**: Rascunho
-**Entrada**: Handoff do Pedro (2026-12-05): "MCP Actual Finanças — livro de categorização + correções". Em 04/12/2026 o assistente categorizou ~1.244 lançamentos (dez/2025–dez/2026), criou estrutura de categorias e tags, mas precisou de ~120 chamadas de ferramenta, lotes montados à mão e vários contornos. Esta feature corrige os bugs que atrapalharam e entrega um livro versionado de regras que simula e aplica a categorização em poucas chamadas.
+**Status**: Rascunho — escopo slim; aguardando aprovação do Pedro antes de `/speckit.plan`
+**Entrada**: Handoff do Pedro (2026-12-05) sobre categorização em massa via MCP. Em 04/12/2026 o assistente categorizou ~1.244 lançamentos, mas Claude acabou indo **um a um** (ou em lotes frágeis): lotes grandes caíram com 503 e a máscara de privacidade corrompeu IDs. Em 2026-12-05 o Pedro confirmou **escopo slim**: ferramenta forte de categorizar em lote + só os bloqueadores mínimos (máscara de ID e 503). O “livro” versionado e a maior parte dos bugs/lacunas do handoff ficam para depois.
 
-> **Relação com 005 / 010 / 012.** A `005` entregou a ponte de consulta; a `010` acrescentou escrita remota (categorizar, lançar, editar, apagar) e a máscara de privacidade; a `012` trata agilidade e frescor dos dados no serviço remoto. Esta spec **não substitui** nenhuma delas: corrige comportamentos quebrados na escrita/consulta já expostas e acrescenta o livro de categorização como jornada de alto volume. A ordem "bugs primeiro, livro depois" é requisito de entrega, não só de narrativa.
+> **Relação com 005 / 010 / 012.** A `005` entregou a ponte de consulta; a `010` acrescentou escrita remota (incluindo categorizar) e a máscara de privacidade; a `012` trata agilidade e frescor no serviço remoto. Esta spec **não substitui** nenhuma delas: torna a categorização em lote **confiável** e **usável em volume**, sem reinventar o assistente.
 
 ---
 
 ## Contexto
 
-O gargalo do produto continua sendo o **atrito de registro** (`specs/000-produto/spec.md`). O Open Finance e a sincronização trazem o extrato; falta classificar em massa sem fricção. Em uma sessão real, o Claude conseguiu categorizar o ano, mas:
+O gargalo do produto continua sendo o **atrito de registro** (`specs/000-produto/spec.md`). O extrato chega; falta classificar sem fricção. Na sessão real, o caminho feliz era “manda a lista de ids + categorias numa chamada”; o que aconteceu foi o oposto:
 
-1. Relatórios de receita/sobra **mentiram** sobre categorias de receita criadas depois do start e sobre o grupo neutro de movimentações.
-2. A máscara de privacidade **estragou identificadores**, impedindo editar parte dos lançamentos.
-3. Lotes grandes e criações paralelas **falharam** (indisponibilidade / limite de taxa), grupos vazios ficaram invisíveis, e leituras após escrita às vezes vinham **atrasadas**.
-4. Faltavam operações de transferência entre lançamentos já existentes, append de nota/tags, estrutura idempotente, aplicação de regras ao passado, paginação e detecção de duplicados.
-5. O fluxo ideal — um **livro** de regras versionado, com simular → aplicar → desfazer e espelho nas regras nativas — ainda não existe.
+1. Lotes grandes de `categorizar_transacoes` (centenas) devolveram **indisponibilidade** e não gravaram nada.
+2. A máscara de privacidade **estragou UUIDs** nos campos de id, então vários lançamentos listados **não podiam ser editados** pelo id devolvido.
+3. Sem lote confiável, o Claude caiu em dezenas/centenas de chamadas unitárias — lento, caro e frágil.
 
-Sem números confiáveis, qualquer categorização em massa é perigosa. Sem o livro, o atrito de ~120 chamadas continua.
+O handoff original também propunha um “livro” de regras, relatórios de receita/neutro, grupos, stale, lacunas 2.x e CSV de marketplace. O Pedro deixou explícito que isso **foi over-scope** para esta entrega: o que ele quer agora é **categorizar em lote de verdade**.
 
 ---
 
 ## Cenários de Usuário e Testes _(obrigatório)_
 
-### História 1 — Relatórios de fluxo e gasto que não mentem (Prioridade: P1) 🎯 MVP
+### História 1 — Categorizar dezenas ou centenas numa só chamada (Prioridade: P1) 🎯 MVP
 
-Como Pedro, quero que `fluxo_e_sobra` e `gasto_por_categoria` contem toda receita cadastrada e ignorem movimentações que não são gasto, para decidir sobra e orçamento com números corretos.
+Como Pedro (via Claude), quero enviar um lote grande de pares lançamento→categoria numa única operação e receber um relatório claro do que gravou, para não categorizar um a um.
 
-**Por que essa prioridade**: números errados invalidam o assistente. Foi o primeiro sintoma da sessão de 04/12 e bloqueia confiança em qualquer categorização em massa. Entrega valor sozinha, sem o livro.
+**Por que essa prioridade**: é a intenção confirmada do Pedro e o que reduz o atrito da sessão de 04/12. Sozinha já entrega o valor da feature.
 
-**Teste independente**: criar uma categoria de receita nova, lançar R$ 100 nela no período; conferir que a receita sobe R$ 100 e a despesa não muda. Lançar R$ 50 numa categoria do grupo neutro de movimentações; conferir que não entra em receita nem despesa.
+**Teste independente**: numa base de teste com centenas de lançamentos sem categoria, chamar a ferramenta de categorização em lote com ~400 pares; conferir que todos (ou o subconjunto aceito pelo limite documentado) ficam categorizados e o relatório bate.
 
 **Cenários de aceitação**:
 
-1. **Dado** categorias de receita criadas **depois** do serviço já estar em uso, **Quando** peço fluxo/sobra ou gasto por categoria no período, **Então** essas categorias entram como **receita**, nunca como despesa negativa.
-2. **Dado** um lançamento de R$ 100 numa categoria de receita nova, **Quando** consulto o período, **Então** `income` sobe R$ 100 e `expense` não muda por causa desse lançamento.
-3. **Dado** um grupo marcado como neutro (ex.: "Movimentações (não é gasto)" com transferências, aplicações/resgates e pagamento de fatura), **Quando** calculo gasto ou fluxo, **Então** esses lançamentos **não** entram em receita nem em despesa — no mesmo espírito das transferências nativas do Actual.
-4. **Dado** que acabei de criar, renomear ou apagar categoria/grupo, **Quando** peço o relatório em seguida, **Então** o resultado já reflete a estrutura nova (sem precisar reiniciar o serviço).
+1. **Dado** dezenas ou centenas de lançamentos com ids válidos e categorias existentes, **Quando** peço categorizar em lote, **Então** a operação conclui e cada item aceito fica com a categoria pedida.
+2. **Dado** um lote na ordem de **400+** itens, **Quando** a ferramenta roda, **Então** ou **grava o lote com sucesso** (dividindo o trabalho internamente se precisar, com semântica tudo-ou-nada) ou **recusa de imediato** com limite claro na resposta — nunca devolve indisponibilidade depois de ter começado a meio.
+3. **Dado** um lote aplicado com sucesso, **Quando** leio o relatório da ferramenta, **Então** vejo quantidade gravada, falhas (se houver, com motivo acionável) e o efeito fica conferível numa consulta seguinte.
+4. **Dado** um item com id inexistente ou categoria inexistente no meio do lote, **Quando** a semântica é tudo-ou-nada, **Então** nada do lote é gravado e a mensagem aponta o problema; se o plano adotar rejeição antecipada por limite, o limite é o único motivo de recusa antes de gravar.
+5. **Dado** que o Claude monta o lote a partir de uma listagem anterior, **Quando** usa os ids devolvidos pela listagem, **Então** esses ids funcionam na categorização (depende da História 2).
 
 ---
 
 ### História 2 — Identificadores usáveis depois da máscara (Prioridade: P1) 🎯 MVP
 
-Como Pedro, quero editar qualquer lançamento que o assistente listou, sem que a privacidade corrompa o `id` (nem `account_id` / `category_id`), e sem apagar números úteis de nota que não sejam cartão/conta de verdade.
+Como Pedro, quero que todo `id` (e `account_id` / `category_id`) devolvido pelo assistente continue válido para escrita, para o lote de categorização não falhar por id “inventado” pela máscara.
 
-**Por que essa prioridade**: nove lançamentos ficaram intocáveis na sessão real. Sem ID íntegro, escrita e livro quebram.
+**Por que essa prioridade**: sem id íntegro, o lote não consegue endereçar os lançamentos. Foi bloqueador real (9 lançamentos intocáveis na sessão).
 
-**Teste independente**: listar lançamentos cujos UUIDs contenham longas sequências hexadecimais que parecem dígitos; tentar editar cada um pelo `id` devolvido; confirmar sucesso. Conferir que cartão/conta reais no texto livre continuam mascarados.
-
-**Cenários de aceitação**:
-
-1. **Dado** qualquer lançamento listado pelas ferramentas, **Quando** uso o `id` (e, quando presentes, `account_id` / `category_id`) numa escrita, **Então** o sistema encontra o registro — **nenhum** desses campos sai mascarado.
-2. **Dado** um UUID com 12+ dígitos hex seguidos que poderiam parecer cartão/número, **Quando** a máscara roda, **Então** o UUID permanece intacto.
-3. **Dado** texto livre (nota ou descrição) com sequência que **é** cartão (critério forte: comprimento típico e validação de cartão) ou conta com contexto explícito ("Agência", "Conta"), **Quando** a máscara roda, **Então** essa sequência é mascarada.
-4. **Dado** um identificador de operação de pagamento no campo de nota que **não** é cartão nem conta bancária, **Quando** a máscara roda, **Então** o número **não** é substituído por máscara genérica de cartão.
-
----
-
-### História 3 — Escritas em massa sem cair no meio do caminho (Prioridade: P1) 🎯 MVP
-
-Como Pedro (via Claude), quero categorizar centenas de lançamentos, criar várias categorias e reler o estado logo depois, sem 503, sem 429 silenciosos, sem "grupo recusado" opaco e sem ler dado velho.
-
-**Por que essa prioridade**: foi o que forçou lotes manuais e dezenas de retentativas. Sem isso, o livro não consegue aplicar ~1.300 itens.
-
-**Teste independente**: categorizar um lote grande (centenas) numa base de teste; criar dezenas de categorias em sequência/paralelo; criar grupo que já existe em modo garantir; escrever e reler contas/transações na sequência.
+**Teste independente**: listar lançamentos cujos UUIDs contenham longas sequências hex que parecem dígitos; categorizar cada um pelo `id` devolvido; confirmar sucesso. Cartão/conta reais no texto livre continuam mascarados.
 
 **Cenários de aceitação**:
 
-1. **Dado** um pedido de categorização com centenas de itens (na ordem de 400+), **Quando** a ferramenta roda, **Então** ou **grava o lote inteiro com sucesso** (dividindo o trabalho internamente, com semântica tudo-ou-nada) ou **recusa de imediato** com limite claro — nunca devolve indisponibilidade depois de ter começado a meio.
-2. **Dado** muitas criações de categoria em pouco tempo, **Quando** o serviço encontra limite de taxa, **Então** tenta de novo com espera crescente e conclui, em vez de falhar a primeira recusa.
-3. **Dado** um grupo com nome que já existe (mesmo vazio), **Quando** peço criar de novo, **Então** a mensagem diz explicitamente que o grupo já existe; e no modo **garantir**, devolve o existente sem erro.
-4. **Dado** grupos sem nenhuma categoria, **Quando** peço a lista de categorias/grupos, **Então** esses grupos **aparecem**.
-5. **Dado** que acabei de gravar (categorizar, criar, editar), **Quando** leio em seguida, **Então** ou vejo o estado novo, ou a resposta sinaliza explicitamente que pode estar desatualizada (`stale`), nunca um "atualizado_em" anterior à escrita sem aviso.
+1. **Dado** qualquer lançamento listado, **Quando** uso o `id` (e, quando presentes, `account_id` / `category_id`) numa escrita ou no lote, **Então** o sistema encontra o registro — **nenhum** desses campos sai mascarado.
+2. **Dado** um UUID com 12+ dígitos hex seguidos, **Quando** a máscara roda, **Então** o UUID permanece intacto.
+3. **Dado** texto livre (nota ou descrição) com sequência que **é** cartão (critério forte) ou conta com contexto (“Agência”, “Conta”), **Quando** a máscara roda, **Então** essa sequência é mascarada.
+4. **Dado** um identificador de operação de pagamento na nota que **não** é cartão nem conta bancária, **Quando** a máscara roda, **Então** o número **não** vira máscara genérica de cartão.
 
 ---
 
-### História 4 — Categorizar o mês (ou o ano) com o livro, em poucas chamadas (Prioridade: P1)
+### História 3 — Criar o mínimo de categorias sem cair por limite de taxa (Prioridade: P2)
 
-Como Pedro, quero manter um **livro versionado** de regras de categorização, simular o efeito num período e aplicar exatamente o simulado, para refazer o trabalho de 04/12 com no máximo uma mão cheia de chamadas — não ~120.
+Como Pedro, se o lote de categorização precisar de **algumas** categorias novas antes de rodar, quero que essas criações não falhem na primeira rajada por limite de taxa.
 
-**Por que essa prioridade**: é a proposta central do handoff e o que reduz o atrito de classificação em massa. Depende das histórias 1–3 para números e escritas confiáveis, mas o valor do livro é testável com fixtures mesmo antes do polimento fino das lacunas 2.x.
+**Por que essa prioridade**: só entra se for necessário para o fluxo de lote (setup). Não é o foco; criação em massa paralela e estrutura completa ficam fora. Retry com espera crescente basta.
 
-**Teste independente**: com orçamento de teste (sem dados pessoais), carregar um livro com regras de estabelecimento e parcelas; simular um período com dezenas/centenas de lançamentos sem categoria; aplicar o token; conferir totais por categoria, conflitos e não casados.
+**Teste independente**: criar algumas categorias em sequência rápida antes de um lote; todas concluem sem erro permanente de limite de taxa.
 
 **Cenários de aceitação**:
 
-1. **Dado** um orçamento, **Quando** leio o livro, **Então** recebo as regras atuais, a versão e a data — ou um livro vazio se ainda não houver.
-2. **Dado** operações de adicionar, editar, remover ou reordenar regras, **Quando** edito o livro, **Então** a versão sobe, regras inválidas (categoria/conta inexistente) são recusadas, e a leitura seguinte reflete a mudança.
-3. **Dado** um período e opcionalmente contas, **Quando** simulo (padrão: só sem categoria), **Então** recebo totais por categoria (quantidade e valor), transferências/tags que seriam aplicadas, **conflitos** (mais de uma regra casa), **não casadas** agrupadas por descrição normalizada, e um **token de simulação**.
-4. **Dado** um token de simulação válido e dados inalterados desde a simulação, **Quando** aplico, **Então** grava exatamente o simulado, devolve relatório e um **id de execução** para desfazer; lotes internos e retentativas ficam transparentes para quem chama.
-5. **Dado** que os dados mudaram depois da simulação, **Quando** tento aplicar o token antigo, **Então** a aplicação é **recusada** (não aplica pela metade).
-6. **Dado** descrições de cartão no padrão de parcela `NN/MM`, **Quando** uma regra de parcela do livro casa, **Então** a simulação/aplicação usa a lógica já validada à mão: data da compra = mês da cobrança − (NN − 1) meses; total da compra ≈ valor da parcela × MM (quando a regra pedir esses campos).
-7. **Dado** a mesma jornada da sessão de 04/12 recriada em fixture (estrutura + regras + lançamentos sintéticos), **Quando** uso só o livro (ler/editar/simular/aplicar), **Então** concluo a categorização equivalente com **≤ 5 chamadas** de ferramenta.
-
----
-
-### História 5 — Desfazer uma aplicação e alimentar as regras nativas (Prioridade: P2)
-
-Como Pedro, quero desfazer uma aplicação do livro e espelhar regras simples do livro nas regras nativas do Actual, para corrigir erro sem refazer tudo e para importações futuras já caírem categorizadas (determinístico antes de IA).
-
-**Por que essa prioridade**: desfazer e sincronizar fecham o ciclo de confiança e o princípio III, mas o MVP já entrega valor com simular/aplicar. Vêm logo depois.
-
-**Teste independente**: aplicar uma simulação pequena; desfazer pelo id de execução; conferir restauração. Sincronizar regras simples e importar/criar lançamento novo que case; conferir categoria automática.
-
-**Cenários de aceitação**:
-
-1. **Dado** um id de execução de aplicação bem-sucedida, **Quando** desfaço, **Então** categoria, nota e estabelecimento voltam ao estado anterior registrado na execução.
-2. **Dado** que peço desfazer duas vezes o mesmo id, **Quando** a segunda roda, **Então** o sistema informa que já foi desfeito / não há o que restaurar — sem corromper dados.
-3. **Dado** regras simples do livro (casamento direto de estabelecimento → categoria), **Quando** sincronizo com as regras nativas, **Então** elas passam a valer para lançamentos **futuros** no Actual, sem precisar do livro a cada importação.
-4. **Dado** regras sensíveis (que citam pessoas ou padrões privados), **Quando** o livro é versionado em fixture de teste ou material de repositório, **Então** essas regras **não** aparecem — ficam só no servidor do orçamento.
-
----
-
-### História 6 — Lacunas pontuais (adiada — entrega seguinte)
-
-As lacunas 2.1–2.6 do handoff (vincular transferência, append de nota/tags, `garantir_estrutura` em lote, aplicar regras ao passado, paginação, detectar duplicadas) **não entram nesta entrega**. Decisão do Pedro em 2026-12-05 (ver *Clarificações*): ficam para uma entrega seguinte, depois do livro estável. O livro desta feature pode, por si, cobrir tags e aplicação em massa no fluxo simular/aplicar; as ferramentas pontuais listadas no handoff §2 ficam fora do 013.
+1. **Dado** algumas criações de categoria em pouco tempo, **Quando** o backend limita a taxa, **Então** o sistema tenta de novo com espera crescente e conclui, em vez de falhar na primeira recusa.
+2. **Dado** que não há categorias novas a criar, **Quando** só categorizo em lote, **Então** esta história não é necessária — o MVP vale só com Histórias 1 e 2.
 
 ---
 
 ### Casos de Borda
 
-- Simulação com **zero** casamentos: relatório vazio útil (não casadas agrupadas), token ainda válido para "aplicar nada".
-- Conflito de regras: nenhuma categoria é aplicada no conflito até o usuário desempate no livro (reordenar / restringir).
-- Aplicar com orçamento sendo editado no app ao mesmo tempo: recusa por dado mudado, não metade aplicada.
-- Grupo neutro sem marcação clara: [NECESSITA ESCLARECIMENTO: o grupo neutro é reconhecido só por **convenção de nome** (ex. contendo "não é gasto"), por **flag explícita** ao criar/editar grupo, ou ambos?]
-- Livro com regra que referencia categoria apagada depois: edição/simulação recusam com mensagem clara.
-- Desfazer depois que o usuário editou manualmente os mesmos lançamentos: restaura o snapshot da execução (pode sobrescrever a edição manual) — risco informado na ferramenta (princípio III).
-- Importação CSV de compras de marketplace para enriquecer descrição: [NECESSITA ESCLARECIMENTO: a fase 2 `importar_compras_mercado_livre(csv)` entra nesta feature como P3 ou fica **fora** do 013, só mencionada como evolução?].
+- Lote vazio: recusa clara, sem efeito.
+- Lote exatamente no limite documentado: aceito; um item a mais: rejeitado antes ou dividido conforme a semântica escolhida no plano.
+- Mesmo lançamento aparece duas vezes no lote com categorias diferentes: recusa ou última-ganha documentada — o plano escolhe uma e testa.
+- Orçamento sendo editado no app ao mesmo tempo: preferir falha explícita a gravação pela metade.
+- Listagem enorme para montar o lote: paginação completa **fora desta entrega**; o Claude pode montar o lote por períodos menores.
 
 ---
 
@@ -136,81 +87,60 @@ As lacunas 2.1–2.6 do handoff (vincular transferência, append de nota/tags, `
 
 ### Requisitos Funcionais
 
-- **RF-001**: Sistema DEVE incluir em receita, nos relatórios de fluxo/sobra e gasto por categoria, **todas** as categorias de receita existentes no momento da consulta — inclusive as criadas depois do processo ter começado.
-- **RF-002**: Sistema DEVE invalidar ou recalcular qualquer cache de categorias de receita quando houver criação, renomeação ou exclusão de categoria ou grupo.
-- **RF-003**: Sistema DEVE excluir de receita e de despesa os lançamentos de grupos **neutros** (movimentações que não são gasto), de forma equivalente às transferências nativas.
+- **RF-001**: Sistema DEVE expor (ou reforçar) uma ferramenta MCP de **categorização em lote** que recebe muitos pares lançamento→categoria numa chamada e devolve relatório do resultado.
+- **RF-002**: Sistema DEVE tratar lotes grandes (na ordem de centenas, meta de aceitar ~400+) sem falha opaca no meio: ou conclui com semântica **tudo-ou-nada** (trabalho interno em pedaços), ou rejeita **antes** com limite documentado na resposta.
+- **RF-003**: Sistema DEVE, no relatório do lote, informar quantos itens gravou e, em falha, o motivo de forma acionável (id inválido, categoria inexistente, limite, etc.).
 - **RF-004**: Sistema NÃO DEVE mascarar os campos `id`, `account_id` e `category_id` em resposta alguma.
 - **RF-005**: Sistema DEVE mascarar no texto livre apenas sequências que forem cartão (critério forte) ou conta bancária com contexto; NÃO DEVE corromper UUIDs nem IDs de operação que não sejam cartão/conta.
-- **RF-006**: Sistema DEVE tratar categorização em lote grande sem falha opaca no meio: ou conclui com semântica tudo-ou-nada (trabalho interno em pedaços), ou rejeita antes com limite documentado na resposta da ferramenta.
-- **RF-007**: Sistema DEVE retentar com espera crescente quando o backend limitar a taxa em criações/escritas em sequência.
-- **RF-008**: Sistema DEVE oferecer modo **garantir** idempotente para grupo (e, onde couber, categoria): devolve o existente em vez de falhar; e DEVE listar grupos vazios.
-- **RF-009**: Sistema DEVE, após escrita, garantir leitura consistente na sequência ou marcar a resposta de leitura como possivelmente desatualizada de forma explícita.
-- **RF-010**: Sistema DEVE expor leitura e edição versionada do **livro de categorização** (regras com condições e ações, prioridade, opção de continuar para tags), por orçamento, persistido no servidor.
-- **RF-011**: Sistema DEVE simular o livro num período e devolver totais, conflitos, não casadas agrupadas e token de simulação, **sem gravar**.
-- **RF-012**: Sistema DEVE aplicar somente a partir de token de simulação válido e dados inalterados; DEVE devolver relatório e id de execução.
-- **RF-013**: Sistema DEVE permitir desfazer uma execução restaurando categoria, nota e estabelecimento anteriores.
-- **RF-014**: Sistema DEVE poder sincronizar regras simples do livro para as regras nativas do Actual (camada determinística).
-- **RF-015**: Sistema DEVE implementar a lógica de parcelas `NN/MM` descrita na História 4 quando a regra do livro a solicitar.
-- **RF-016**: Sistema NÃO DEVE gravar em fixture de repositório nem em log regras ou textos que identifiquem pessoas do orçamento real; fixtures usam nomes sintéticos.
-- **RF-017**: Sistema DEVE informar risco e efeito em toda ferramenta de escrita do livro (princípio III), sem impor confirmação fora da conversa.
-- **RF-018**: Sistema NÃO DEVE, nesta entrega (013), implementar as lacunas 2.1–2.6 do handoff como ferramentas pontuais novas; elas ficam para entrega seguinte (Clarificações 2026-12-05).
+- **RF-006**: Sistema DEVE retentar com espera crescente criações de categoria quando o backend limitar a taxa, **somente** na medida em que isso suporte o setup do lote (não exige API nova de criação em massa nesta entrega).
+- **RF-007**: Sistema DEVE informar risco e efeito na ferramenta de categorização em lote (princípio III), sem impor confirmação fora da conversa.
+- **RF-008**: Sistema NÃO DEVE, nesta entrega, implementar o livro versionado (ler/editar/simular/aplicar/desfazer/sincronizar regras), nem as lacunas 2.x do handoff, nem os bugs de relatório 1.1/1.2, grupos 1.6 ou stale 1.7 — ver *Fora de Escopo* e *Clarificações*.
 
 ### Entidades-Chave
 
-- **Livro de categorização**: documento versionado por orçamento; contém regras ordenadas, versão e data de atualização.
-- **Regra do livro**: condição (`quando`: estabelecimento, descrição, conta, padrão de parcela, etc.) e ação (`então`: categoria, tag, transferência, campos derivados de parcela); prioridade; flag de continuar.
-- **Simulação**: resultado efêmero com token, totais, conflitos, não casadas e snapshot de premissas (para detectar mudança antes de aplicar).
-- **Execução**: registro do que foi aplicado (e do estado anterior) para desfazer.
-- **Grupo neutro**: grupo de categorias excluído de receita e despesa nos relatórios do assistente.
-- **Fixture de teste**: estrutura seed de grupos/categorias e regras de estabelecimento **sem** dados pessoais, para regressão das histórias.
+- **Pedido de categorização em lote**: lista de itens `{ id do lançamento, categoria }`, opcionalmente com metadados de auditoria da chamada.
+- **Relatório do lote**: totais (pedidos, gravados, rejeitados), erros por item ou motivo único de recusa do lote inteiro.
+- **Identificador de lançamento**: UUID (ou id nativo) que deve sobreviver à máscara de privacidade intacto.
 
 ### Seed de teste (sem dados pessoais)
 
-Para os testes de aceitação, o plano/tarefas materializam um seed mínimo sintético, por exemplo:
-
-| Grupo | Categorias (exemplos) | Papel |
-| ----- | --------------------- | ----- |
-| Income | Salário A, Salário B, Renda variável, Rendimentos, Outras receitas, Saldos iniciais | receita |
-| Moradia | Aluguel, Condomínio, Luz | despesa |
-| Alimentação | Mercado, Restaurante | despesa |
-| Movimentações (não é gasto) | Transferência entre contas, Aplicações e resgates, Pagamento de fatura | neutro |
-
-Regras de estabelecimento no seed usam nomes fictícios (`Padaria Centro`, `Mercado Sul`). Regras que no orçamento real citam pessoas **não** entram no repositório.
+Fixtures sintéticas: contas e categorias fictícias (`Mercado Sul`, `Padaria Centro`), dezenas/centenas de lançamentos sem categoria com UUIDs que contenham sequências hex longas. Sem nomes de pessoas do orçamento real.
 
 ---
 
 ## Critérios de Sucesso _(obrigatório)_
 
-- **CS-001**: É possível recriar a categorização equivalente à sessão de 04/12 (em fixture) com **no máximo 5** chamadas de ferramenta usando o livro.
-- **CS-002**: Aplicar o livro a cerca de **1.300** lançamentos de teste conclui com relatório completo, **sem** falha por indisponibilidade ou limite de taxa não tratado.
-- **CS-003**: Desfazer uma execução restaura o estado anterior dos lançamentos afetados (categoria, nota, estabelecimento).
-- **CS-004**: Depois de criar categoria de receita nova e lançar nela, `fluxo_e_sobra` reflete a receita; grupo neutro não infla despesa nem receita.
-- **CS-005**: Nenhum `id` / `account_id` / `category_id` devolvido ao assistente vem mascarado; edições por esses ids funcionam.
-- **CS-006**: Toda simulação lista conflitos e não casados agrupados por descrição normalizada, de forma acionável para ajustar o livro.
+- **CS-001**: Claude consegue categorizar um mês (ou fixture equivalente com centenas de itens) com **poucas** chamadas de categorização em lote — não uma chamada por lançamento.
+- **CS-002**: Um lote na ordem de **~400** itens conclui com relatório, **sem** falha por indisponibilidade não tratada.
+- **CS-003**: Nenhum `id` / `account_id` / `category_id` devolvido ao assistente vem mascarado; categorizar por esses ids funciona.
+- **CS-004**: Em falha de lote (limite ou item inválido sob tudo-ou-nada), a mensagem permite corrigir e tentar de novo sem estado pela metade.
 
 ---
 
 ## Fora de Escopo
 
-- Reconstruir o classificador automático por IA da spec `003` / app-ai legado (continua desligado por padrão; esta feature é determinística via livro + regras nativas).
-- Mudanças no app web/desktop do Actual além do necessário para o assistente MCP.
-- Importação bancária nova (Pluggy / Open Finance) — já coberta por outras specs.
-- UI gráfica do livro (o canal é o assistente / ferramentas MCP).
-- Publicar no repositório o livro real do casal ou regras com nomes de pessoas.
-- Enriquecimento por CSV de marketplace — pendente do esclarecimento; por padrão tratado como evolução, não MVP.
-- Lacunas 2.1–2.6 do handoff (entrega seguinte): `vincular_transferencia` / `marcar_transferencia`, `nota_append` / tags add-remove, `garantir_estrutura` em lote, `aplicar_regras` ao passado, paginação com cursor/campos, `detectar_duplicadas`.
+- **Livro de categorização** versionado (`livro_ler` / `editar` / `simular` / `aplicar` / `desfazer` / `sincronizar_regras`) — follow-up.
+- Bugs do handoff **1.1** (cache de receita / `fluxo_e_sobra`), **1.2** (grupo neutro), **1.6** (grupos vazios / modo garantir de grupo), **1.7** (leitura stale) — follow-up, salvo se aparecerem como correção trivial colateral no plano (não são requisito desta entrega).
+- Lacunas **2.1–2.6** (transferência vincular, append nota/tags, `garantir_estrutura`, aplicar regras ao passado, paginação, detectar duplicadas) — entrega seguinte (já decidido).
+- Importação CSV de marketplace / ML — fora.
+- Reconstruir classificador automático por IA (spec `003` / app-ai); UI gráfica no Actual; publicar regras ou dados pessoais no repositório.
+
+### Follow-ups sugeridos (não comprometem o 013)
+
+1. Livro versionado (simular → aplicar → desfazer).
+2. Relatórios: receita pós-start + grupo neutro.
+3. Lacunas 2.x e UX de grupos/stale.
+4. Enriquecimento por CSV de marketplace.
 
 ---
 
 ## Premissas
 
-- Bugs 1.1–1.7 do handoff são **bloqueadores** do livro e entram no MVP (Histórias 1–3) antes ou junto da primeira entrega utilizável do livro.
-- Semântica preferida para lote grande: **tudo-ou-nada com divisão interna**; rejeitar com limite só se tudo-ou-nada for inviável no plano (decisão de `/speckit.plan`).
-- Retry/backoff na camada que fala com o Actual é padrão aceitável; modo **garantir** em criar grupo (bug 1.6) permanece nesta entrega — distinto de `garantir_estrutura` em lote (lacuna 2.3, adiada).
-- O livro vive **por orçamento no servidor** (local e remoto MCP), não no cliente do Claude.
-- Fase 2 de CSV de marketplace fica fora do MVP até o esclarecimento; a spec só reserva o gancho narrativo.
-- Autenticação, auditoria sem PII, risco informado e backup diário seguem 010 + constituição (III, VIII).
-- Numeração 013: handoff salvo em `docs/` do projeto Cursor como `013-handoff-livro-categorizacao.md`.
+- A ferramenta existente de categorização em lote pode ser **corrigida/reforçada**; não é obrigatório inventar outro nome — decisão de `/speckit.plan`.
+- Semântica preferida para lote grande: **tudo-ou-nada com divisão interna**; rejeitar com limite só se tudo-ou-nada for inviável no plano.
+- Retry/backoff em criação de categoria é suficiente para o setup mínimo; `garantir_estrutura` em lote continua fora.
+- Autenticação, auditoria sem PII, risco informado e backup seguem 010 + constituição (III, VIII).
+- Branch/pasta `013-livro-categorizacao-mcp` mantém o nome por continuidade do PR; o conteúdo desta spec é o escopo slim.
 
 ---
 
@@ -218,15 +148,16 @@ Regras de estabelecimento no seed usam nomes fictícios (`Padaria Centro`, `Merc
 
 ### Sessão 2026-12-05
 
-- P: As lacunas 2.1–2.6 entram na mesma entrega que o livro (013) ou numa entrega seguinte? → R: **Entrega seguinte**, depois do livro estável. Não nesta entrega do livro.
+- P: As lacunas 2.1–2.6 entram na mesma entrega que o livro (013) ou numa entrega seguinte? → R: **Entrega seguinte**, depois do livro estável. Não nesta entrega.
+- P (confirmação de escopo, Pedro): O 013 deve ser o livro completo + todos os bugs do handoff, ou só categorização em lote? → R: **Escopo slim** — ferramenta forte de categorizar em lote; bloqueadores mínimos **máscara de ID (1.3)** e **503 em lote grande (1.4)**; retry 429 em criações só se precisar para o setup do lote. Livro, demais bugs (1.1, 1.2, 1.6, 1.7), lacunas 2.x e CSV ficam fora / follow-up. Clarify Q2 (grupo neutro) e Q3 (CSV) **não** seguem nesta entrega.
 
 ---
 
 ## Impacto na Constituição
 
-- **Princípio I — Spec antes de código**: esta spec é o portão; implementação só após plan/tasks.
-- **Princípio II — Fork / custom**: mudanças no MCP e máscara ficam em código custom (`packages/custom/...`); sem reestruturar upstream.
-- **Princípio III — Determinístico antes de IA**: o livro e `livro_sincronizar_regras` reforçam a camada determinística; a IA orquestra mas não é a fonte da regra. Escrita sem confirmação imposta permanece, com risco informado e desfazer **oferecido pelo livro** (além do mínimo constitucional).
-- **Princípio IV / V — Custo e e2-micro**: lotes e simulação pesada rodam no serviço MCP (Cloud Run / Mac), não empurram dependência pesada para a VM do sync-server.
-- **Princípio VII — Qualidade**: toda lógica custom com teste primeiro; seeds sem PII.
-- **Princípio VIII — Privacidade**: máscara corrigida (não corrompe id); CPF pode ir ao provider quando necessário (2.1.0), mas nunca em log/repo; regras sensíveis só no servidor.
+- **Princípio I — Spec antes de código**: este documento; implementação só após aprovação e plan/tasks.
+- **Princípio II — Fork / custom**: mudanças no MCP e máscara em código custom; sem reestruturar upstream.
+- **Princípio III — Determinístico antes de IA**: o lote grava categorias que o Claude (ou regras) já decidiu; não substitui regras nativas. Risco informado na ferramenta.
+- **Princípio IV / V — Custo e e2-micro**: lotes no serviço MCP, sem dependência pesada nova na VM.
+- **Princípio VII — Qualidade**: testes primeiro para máscara de id e comportamento de lote grande.
+- **Princípio VIII — Privacidade**: máscara corrigida (não corrompe id); sem PII em log/fixtures.

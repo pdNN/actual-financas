@@ -5,7 +5,10 @@
 
 **Speckit:** `specs/013-livro-categorizacao-mcp/` (branch `013-livro-categorizacao-mcp`).
 
+> **Escopo slim (Pedro, 2026-12-05):** a spec 013 desta entrega cobre só **categorização em lote** + bloqueadores **1.3** (máscara de ID) e **1.4** (503 em lote). Livro versionado, bugs 1.1/1.2/1.6/1.7, lacunas 2.x e CSV ficam follow-up. O texto abaixo é o handoff completo original (contexto); a fonte de verdade do que entra agora é `spec.md`.
+
 ---
+
 
 ## 1. Bugs encontrados (corrigir primeiro)
 

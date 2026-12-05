@@ -1,4 +1,4 @@
-# Checklist de Qualidade da Especificação: Livro de categorização MCP e correções
+# Checklist de Qualidade da Especificação: Categorização em lote no MCP (slim)
 
 **Propósito**: validar completude e qualidade da spec antes de planejar.
 
@@ -11,7 +11,7 @@
 
 ## Completude dos Requisitos
 
-- [ ] Nenhum marcador [NECESSITA ESCLARECIMENTO] pendente
+- [x] Nenhum marcador [NECESSITA ESCLARECIMENTO] pendente
 - [x] Requisitos são testáveis e não-ambíguos
 - [x] Critérios de sucesso são mensuráveis
 - [x] Critérios de sucesso são agnósticos de tecnologia
