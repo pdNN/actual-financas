@@ -266,6 +266,15 @@ claro; com sync desligado, ainda dá para criar/ajustar conta de investimento
   do mesmo dia, e NÃO DEVE criá-lo quando a diferença for zero. O saldo
   exibido pelo Actual é a soma dos lançamentos; sem esse ajuste ele só mudaria
   com movimentações.
+- **RF-014**: Sistema DEVE atribuir a valorização **por título**: para cada
+  posição que o agregador informa, o ajuste (valor atual da posição menos a
+  soma dos lançamentos da conta cujo favorecido é o nome dessa posição,
+  sem diferenciar maiúsculas) é gravado com **esse nome como favorecido**, de
+  modo que filtrar ou agrupar a conta por favorecido mostra quanto cada título
+  rendeu. A diferença que não pertence a nenhuma posição (lançamentos de título
+  que saiu da carteira, ajustes agregados antigos) DEVE ser zerada por um
+  ajuste sem favorecido, mantendo o saldo da conta igual à soma das posições.
+  Posições com o mesmo nome contam como um só título.
 
 ### Entidades-Chave
 
@@ -417,3 +426,11 @@ claro; com sync desligado, ainda dá para criar/ajustar conta de investimento
   Júlia), nomeada pelo titular; rendimento via ajuste de valorização diário
   (RF-013); a atualização periódica usa a sincronização agendada que já
   existe (4×/dia), sem job novo.
+
+### Sessão 2026-12-05 (b)
+
+- **P**: A conta única esconde a valorização por título; no Meu Pluggy cada
+  título tem as próprias movimentações. Como ver o rendimento de cada um?
+  **R**: Continua uma conta só; o ajuste de valorização passa a ser por título,
+  com o nome do título como favorecido (RF-014). Lançamentos manuais antigos
+  entram na conta do título pelo favorecido de mesmo nome.

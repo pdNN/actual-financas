@@ -207,3 +207,13 @@ Testes (vermelho) → implementação pura custom → hooks CUSTOM HTTP/UI → v
 - [x] T050 Cliente: nome e saldo em centavos na lista (`useBuiltInBankSyncProviders.ts`)
 - [ ] T051 [Pedro] Conferir no Meu Pluggy real: uma conta por conexão, saldo igual, ajuste após 2 syncs, sinais das movimentações
 - [x] T052 `yarn typecheck && yarn lint && yarn test` verdes
+
+---
+
+## Fase 9 — Emenda 2026-12-05 (b): valorização por título (RF-014)
+
+- [x] T053 [P] Testes (vermelho): `build-investment-sync-response.test.ts` (`positions` por título, nomes repetidos somados, centavos), `loot-core/src/custom/pluggyai-investment-account.test.ts` (ajuste por favorecido, lançamento manual de mesmo nome entra na conta do título, resíduo sem favorecido zera ajuste agregado antigo, mesmo dia atualiza no lugar)
+- [x] T054 Servidor: `positions` na resposta do `/transactions` de investimento
+- [x] T055 loot-core: repassar `positions` em `downloadPluggyAiTransactions` e ao hook; ajuste por título + resíduo
+- [x] T056 `yarn typecheck && yarn lint && yarn test` verdes
+- [ ] T057 [Pedro] Conferir no Actual: filtrar a conta por favorecido mostra o rendimento de cada título

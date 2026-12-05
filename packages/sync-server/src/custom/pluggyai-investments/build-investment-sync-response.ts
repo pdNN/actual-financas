@@ -1,7 +1,14 @@
 // >>> CUSTOM: actual-financas — BankSyncResponse for the investment aggregate
 
-import { balanceToCents, sumHoldingBalances } from './aggregate-holdings';
-import type { PluggyInvestmentHolding } from './aggregate-holdings';
+import {
+  balanceToCents,
+  holdingPositions,
+  sumHoldingBalances,
+} from './aggregate-holdings';
+import type {
+  InvestmentPosition,
+  PluggyInvestmentHolding,
+} from './aggregate-holdings';
 import { mapInvestmentTransactions } from './map-investment-transactions';
 import type { PluggyInvestmentMovement } from './map-investment-transactions';
 
@@ -12,6 +19,8 @@ export type InvestmentSyncResponse = {
     referenceDate: string;
   }>;
   startingBalance: number;
+  /** Value per título, so the client books valuation by título (RF-014). */
+  positions: InvestmentPosition[];
   transactions: {
     all: ReturnType<typeof mapInvestmentTransactions>;
     booked: ReturnType<typeof mapInvestmentTransactions>;
@@ -42,6 +51,7 @@ export function buildInvestmentSyncResponse(input: {
       },
     ],
     startingBalance,
+    positions: holdingPositions(input.holdings),
     transactions: {
       all: mapped,
       booked: mapped,
