@@ -2,6 +2,9 @@
 import * as dateFns from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 
+// >>> CUSTOM: actual-financas — Pluggy investment valuation adjustment
+import { applyPluggyInvestmentValuationAdjustment } from '#custom/pluggyai-investment-account';
+// <<< CUSTOM
 import * as asyncStorage from '#platform/server/asyncStorage';
 import { logger } from '#platform/server/log';
 import { aqlQuery } from '#server/aql';
@@ -1207,6 +1210,16 @@ async function processBankSyncDownload(
 
     if (currentBalance != null) {
       await updateAccountBalance(id, currentBalance);
+      // >>> CUSTOM: actual-financas — keep Pluggy investment positions at their reported value
+      if (acctRow.account_sync_source === 'pluggyai') {
+        await applyPluggyInvestmentValuationAdjustment({
+          accountId: id,
+          externalAccountId: acctRow.account_id,
+          currentBalance,
+          today: monthUtils.currentDay(),
+        });
+      }
+      // <<< CUSTOM
     }
 
     return result;

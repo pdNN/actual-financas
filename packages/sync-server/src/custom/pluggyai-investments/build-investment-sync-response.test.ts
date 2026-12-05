@@ -30,35 +30,43 @@ const fixture = JSON.parse(
   }>;
 };
 
+const holding = fixture.investments[0];
+
 describe('buildInvestmentSyncResponse', () => {
-  it('returns aggregated balance in cents with empty txs when no movements', () => {
+  it('returns the position balance in cents with no movements', () => {
     const response = buildInvestmentSyncResponse({
-      holdings: fixture.investments,
+      holding,
       movements: [],
       startDate: '2026-01-01',
       referenceDate: '2026-12-04',
     });
 
-    expect(response.startingBalance).toBe(7724330);
-    expect(response.balances[0]?.balanceAmount.amount).toBe(7724330);
+    expect(response.startingBalance).toBe(5548927);
+    expect(response.balances[0]?.balanceAmount.amount).toBe(5548927);
     expect(response.balances[0]?.balanceAmount.currency).toBe('BRL');
     expect(response.transactions.all).toEqual([]);
     expect(response.transactions.pending).toEqual([]);
   });
 
+  it('reports zero for a fully withdrawn position', () => {
+    const response = buildInvestmentSyncResponse({
+      holding: { ...holding, status: 'TOTAL_WITHDRAWAL', balance: 123 },
+      movements: [],
+      startDate: '2026-01-01',
+    });
+
+    expect(response.startingBalance).toBe(0);
+  });
+
   it('includes mapped movements with stable transactionIds across calls', () => {
-    const first = buildInvestmentSyncResponse({
-      holdings: fixture.investments,
+    const input = {
+      holding,
       movements: fixture.transactions,
       startDate: '2026-01-01',
       referenceDate: '2026-12-04',
-    });
-    const second = buildInvestmentSyncResponse({
-      holdings: fixture.investments,
-      movements: fixture.transactions,
-      startDate: '2026-01-01',
-      referenceDate: '2026-12-04',
-    });
+    };
+    const first = buildInvestmentSyncResponse(input);
+    const second = buildInvestmentSyncResponse(input);
 
     expect(first.transactions.all.length).toBe(3);
     expect(first.transactions.booked.length).toBe(3);
