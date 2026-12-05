@@ -25,6 +25,8 @@ export function buildAggregateAccount(input: {
   itemId: string;
   /** Owner of the connection, to tell two connections of the couple apart. */
   ownerName?: string;
+  /** Name Pluggy gives the connection (always "MeuPluggy" here): institution column only, never the account name. */
+  connectorName?: string;
   holdings: readonly PluggyInvestmentHolding[];
 }): PluggyInvestmentAggregateAccount | null {
   const eligible = filterEligibleHoldings(input.holdings);
@@ -33,6 +35,7 @@ export function buildAggregateAccount(input: {
   }
 
   const owner = input.ownerName?.trim();
+  const connector = input.connectorName?.trim();
   const institutions = [
     ...new Set(eligible.map(h => h.institutionName).filter(Boolean)),
   ];
@@ -44,7 +47,7 @@ export function buildAggregateAccount(input: {
     subtype: 'AGGREGATE',
     balance: sumHoldingBalances(eligible),
     currencyCode: eligible[0]?.currencyCode ?? 'BRL',
-    institutionName: institutions.join(', '),
+    institutionName: institutions.join(', ') || connector || '',
     itemId: input.itemId,
     investmentCount: eligible.length,
   };

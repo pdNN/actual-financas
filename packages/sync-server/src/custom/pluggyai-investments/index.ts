@@ -15,6 +15,8 @@ export {
   type PluggyInvestmentHolding,
 } from './aggregate-holdings';
 
+export { ownerLabelFromIdentity } from './owner-label';
+
 export { isConsentFailure, investmentSyncErrorMessage } from './consent-errors';
 
 export {

@@ -80,4 +80,27 @@ describe('buildAggregateAccount', () => {
       }),
     ).toBeNull();
   });
+
+  it('does not put the connector in the name (it is the same for every connection)', () => {
+    const account = buildAggregateAccount({
+      itemId,
+      connectorName: ' MeuPluggy ',
+      holdings,
+    });
+
+    expect(account?.name).toBe('Investimentos');
+    expect(account?.institutionName).toBe('MeuPluggy');
+  });
+
+  it('names by owner and shows the connector as institution', () => {
+    const account = buildAggregateAccount({
+      itemId,
+      ownerName: 'Pedro',
+      connectorName: 'MeuPluggy',
+      holdings,
+    });
+
+    expect(account?.name).toBe('Investimentos - Pedro');
+    expect(account?.institutionName).toBe('MeuPluggy');
+  });
 });

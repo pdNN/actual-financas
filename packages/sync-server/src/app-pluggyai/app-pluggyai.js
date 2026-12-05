@@ -9,6 +9,7 @@ import {
   fetchInvestmentsForItem,
   fetchInvestmentTransactionsForHoldings,
   investmentSyncErrorMessage,
+  ownerLabelFromIdentity,
   parseSyntheticAccountId,
 } from '#custom/pluggyai-investments';
 import { SecretName, secretsService } from '#services/secrets-service';
@@ -130,11 +131,11 @@ app.post(
             investmentsClient(fileId),
             item,
           );
+          const labels = await pluggyaiService.getItemLabels(item, fileId);
           const aggregate = buildAggregateAccount({
             itemId: item,
-            ownerName:
-              holdings.find(h => h.ownerName)?.ownerName ??
-              partial.results?.find(a => a.owner)?.owner,
+            ownerName: ownerLabelFromIdentity(labels.identity),
+            connectorName: labels.connectorName,
             holdings,
           });
           if (aggregate) {

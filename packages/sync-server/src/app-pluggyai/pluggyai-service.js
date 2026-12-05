@@ -142,6 +142,21 @@ export const pluggyaiService = {
   // >>> CUSTOM: actual-financas — Pluggy investments client accessors
   getClient: fileId => getPluggyClient(fileId),
 
+  // Name Pluggy gives the connection and the owner's first-name label. Each
+  // lookup is optional: a failure only means a plainer account name.
+  getItemLabels: async (itemId, fileId) => {
+    const client = getPluggyClient(fileId);
+    const [item, identity] = await Promise.allSettled([
+      client.fetchItem(itemId),
+      client.fetchIdentityByItemId(itemId),
+    ]);
+    return {
+      connectorName:
+        item.status === 'fulfilled' ? item.value?.connector?.name : undefined,
+      identity: identity.status === 'fulfilled' ? identity.value : undefined,
+    };
+  },
+
   // One page of holdings; fetchInvestmentsForItem walks the pages.
   getInvestmentsPageByItemId: async (itemId, page, fileId) => {
     const client = getPluggyClient(fileId);
