@@ -142,3 +142,128 @@ describe('applyPluggyInvestmentValuationAdjustment', () => {
     expect(await ledger()).toBe(100000);
   });
 });
+
+describe('applyPluggyInvestmentValuationAdjustment per título', () => {
+  const accountId = 'acct-xp';
+  const EXTERNAL = 'pluggy-inv:item-1';
+
+  beforeEach(async () => {
+    await global.emptyDatabase()();
+    await db.insertAccount({
+      id: accountId,
+      name: 'XP Investimentos',
+      offbudget: 1,
+      account_id: EXTERNAL,
+      account_sync_source: 'pluggyai',
+    });
+  });
+
+  async function addTx(
+    amount: number,
+    payeeName: string | null,
+    extra: { date?: string; imported_id?: string } = {},
+  ) {
+    const payee = payeeName
+      ? ((await db.getPayeeByName(payeeName))?.id ??
+        (await db.insertPayee({ name: payeeName })))
+      : null;
+    await db.insertTransaction({
+      account: accountId,
+      amount,
+      date: extra.date ?? '2026-04-20',
+      cleared: true,
+      payee,
+      imported_id: extra.imported_id,
+    });
+  }
+
+  async function run(
+    positions: Array<{ name: string; balance: number }>,
+    today = '2026-12-05',
+  ) {
+    return applyPluggyInvestmentValuationAdjustment({
+      accountId,
+      externalAccountId: EXTERNAL,
+      currentBalance: positions.reduce((t, p) => t + p.balance, 0),
+      today,
+      positions,
+    });
+  }
+
+  async function byPayee() {
+    return db.all<{ name: string | null; total: number }>(
+      `SELECT p.name AS name, sum(t.amount) AS total
+         FROM transactions t LEFT JOIN payees p ON p.id = t.description
+        WHERE t.acct = ? AND t.isParent = 0 AND t.tombstone = 0
+        GROUP BY p.name ORDER BY p.name`,
+      [accountId],
+    );
+  }
+
+  it('books each título valuation under its own payee', async () => {
+    await addTx(1000_00, 'Bbdc4');
+    await addTx(500_00, 'Fundo X');
+
+    await run([
+      { name: 'Bbdc4', balance: 1200_00 },
+      { name: 'Fundo X', balance: 450_00 },
+    ]);
+
+    expect(await byPayee()).toEqual([
+      { name: 'Bbdc4', total: 1200_00 },
+      { name: 'Fundo X', total: 450_00 },
+    ]);
+    const adj = await db.all<{ amount: number; name: string }>(
+      `SELECT t.amount AS amount, p.name AS name FROM transactions t
+         JOIN payees p ON p.id = t.description
+        WHERE t.acct = ? AND t.financial_id LIKE 'pluggy-inv-adjust:%' AND t.tombstone = 0
+        ORDER BY p.name`,
+      [accountId],
+    );
+    expect(adj).toEqual([
+      { amount: 200_00, name: 'Bbdc4' },
+      { amount: -50_00, name: 'Fundo X' },
+    ]);
+  });
+
+  it('counts manual entries with the same payee name (any case) in the título', async () => {
+    await addTx(1000_00, 'Bbdc4');
+    await run([{ name: 'BBDC4', balance: 1000_00 }]);
+
+    expect(
+      await db.all(
+        "SELECT id FROM transactions WHERE acct = ? AND financial_id LIKE 'pluggy-inv-adjust:%'",
+        [accountId],
+      ),
+    ).toHaveLength(0);
+  });
+
+  it('zeroes what belongs to no reported posição with a payee-less adjustment', async () => {
+    await addTx(1000_00, 'Bbdc4');
+    await addTx(300_00, 'Título vendido');
+    await addTx(-250_00, null, {
+      imported_id: `pluggy-inv-adjust:${accountId}:2026-12-04`,
+    });
+
+    await run([{ name: 'Bbdc4', balance: 1000_00 }]);
+
+    const rows = await byPayee();
+    expect(rows.reduce((t, r) => t + r.total, 0)).toBe(1000_00);
+    expect(rows.find(r => r.name === 'Bbdc4')?.total).toBe(1000_00);
+  });
+
+  it('updates the same-day título adjustment in place and opens a new one next day', async () => {
+    await addTx(1000_00, 'Bbdc4');
+    await run([{ name: 'Bbdc4', balance: 1100_00 }]);
+    await run([{ name: 'Bbdc4', balance: 1150_00 }]);
+    await run([{ name: 'Bbdc4', balance: 1160_00 }], '2026-12-06');
+
+    const adj = await db.all<{ amount: number; date: number }>(
+      `SELECT amount, date FROM transactions
+        WHERE acct = ? AND financial_id LIKE 'pluggy-inv-adjust:%' AND tombstone = 0
+        ORDER BY date`,
+      [accountId],
+    );
+    expect(adj.map(a => a.amount)).toEqual([150_00, 10_00]);
+  });
+});

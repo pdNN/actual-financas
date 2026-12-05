@@ -313,6 +313,9 @@ async function downloadPluggyAiTransactions(
     transactions: singleRes.transactions.all,
     accountBalance: singleRes.balances,
     startingBalance: singleRes.startingBalance,
+    // >>> CUSTOM: actual-financas — Pluggy investment value per título
+    positions: singleRes.positions,
+    // <<< CUSTOM
   };
 
   logger.log('Response:', retVal);
@@ -1217,6 +1220,7 @@ async function processBankSyncDownload(
           externalAccountId: acctRow.account_id,
           currentBalance,
           today: monthUtils.currentDay(),
+          positions: download.positions,
         });
       }
       // <<< CUSTOM

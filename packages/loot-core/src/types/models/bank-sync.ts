@@ -16,6 +16,9 @@ export type BankSyncResponse = {
   };
   balances: BankSyncBalance[];
   startingBalance: number;
+  // >>> CUSTOM: actual-financas — Pluggy investment value per título
+  positions?: Array<{ name: string; balance: number }>;
+  // <<< CUSTOM
   error_type: string;
   error_code: string;
 };

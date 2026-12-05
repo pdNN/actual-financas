@@ -45,6 +45,36 @@ export function sumHoldingBalances(
   return cents / 100;
 }
 
+export type InvestmentPosition = {
+  /** Título name, as the aggregator reports it. */
+  name: string;
+  /** Current value in cents. */
+  balance: number;
+};
+
+/**
+ * Current value per título, in cents. Holdings sharing a name (case-insensitive)
+ * count as one título, since the ledger groups them under one payee.
+ */
+export function holdingPositions(
+  holdings: readonly PluggyInvestmentHolding[],
+): InvestmentPosition[] {
+  const byName = new Map<string, InvestmentPosition>();
+  for (const holding of filterEligibleHoldings(holdings)) {
+    const name = holding.name.trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const current = byName.get(key);
+    const cents = balanceToCents(holding.balance);
+    if (current) {
+      current.balance += cents;
+    } else {
+      byName.set(key, { name, balance: cents });
+    }
+  }
+  return [...byName.values()];
+}
+
 export function balanceToCents(balance: number): number {
   return Math.round(balance * 100);
 }

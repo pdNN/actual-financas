@@ -72,4 +72,23 @@ describe('buildInvestmentSyncResponse', () => {
       second.transactions.all.map(t => t.transactionId).sort(),
     );
   });
+
+  it('reports each position by name so valuation can be booked per título', () => {
+    const response = buildInvestmentSyncResponse({
+      holdings: [
+        { id: 'a', name: ' Bbdc4 ', balance: 2103.005 },
+        { id: 'b', name: 'Fundo X', balance: 100.1 },
+        { id: 'c', name: 'FUNDO X', balance: 50.2 },
+        { id: 'd', name: 'Sacado', balance: 99, status: 'TOTAL_WITHDRAWAL' },
+      ],
+      movements: [],
+      startDate: '2026-01-01',
+    });
+
+    expect(response.positions).toEqual([
+      { name: 'Bbdc4', balance: 210301 },
+      { name: 'Fundo X', balance: 15030 },
+    ]);
+    expect(response.startingBalance).toBe(210301 + 15030);
+  });
 });
