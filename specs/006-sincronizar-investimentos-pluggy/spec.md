@@ -275,6 +275,11 @@ claro; com sync desligado, ainda dá para criar/ajustar conta de investimento
   que saiu da carteira, ajustes agregados antigos) DEVE ser zerada por um
   ajuste sem favorecido, mantendo o saldo da conta igual à soma das posições.
   Posições com o mesmo nome contam como um só título.
+- **RF-015**: Na primeira sincronização, a conta de investimentos NÃO DEVE
+  abrir com um único “Saldo inicial”: DEVE importar o histórico completo de
+  movimentações (sem cortar pela data inicial do vínculo, pois o custo de cada
+  título ficaria incompleto) e abrir cada título com o ajuste de valorização
+  (RF-014) sob o nome dele.
 
 ### Entidades-Chave
 
@@ -434,3 +439,9 @@ claro; com sync desligado, ainda dá para criar/ajustar conta de investimento
   **R**: Continua uma conta só; o ajuste de valorização passa a ser por título,
   com o nome do título como favorecido (RF-014). Lançamentos manuais antigos
   entram na conta do título pelo favorecido de mesmo nome.
+
+### Sessão 2026-12-05 (c)
+
+- **P**: Conta apagada e re-sincronizada virou um “Saldo inicial” único, sem
+  histórico por título. É esperado?
+  **R**: Não. Abertura por título e histórico completo (RF-015).
