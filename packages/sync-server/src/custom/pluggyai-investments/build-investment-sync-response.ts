@@ -1,6 +1,6 @@
-// >>> CUSTOM: actual-financas — BankSyncResponse for one investment position
+// >>> CUSTOM: actual-financas — BankSyncResponse for the investment aggregate
 
-import { balanceToCents } from './aggregate-holdings';
+import { balanceToCents, sumHoldingBalances } from './aggregate-holdings';
 import type { PluggyInvestmentHolding } from './aggregate-holdings';
 import { mapInvestmentTransactions } from './map-investment-transactions';
 import type { PluggyInvestmentMovement } from './map-investment-transactions';
@@ -20,16 +20,14 @@ export type InvestmentSyncResponse = {
 };
 
 export function buildInvestmentSyncResponse(input: {
-  holding: PluggyInvestmentHolding;
+  holdings: readonly PluggyInvestmentHolding[];
   movements: readonly PluggyInvestmentMovement[];
   startDate: string;
   referenceDate?: string;
   currencyCode?: string;
 }): InvestmentSyncResponse {
   const currency = input.currencyCode ?? 'BRL';
-  const withdrawn =
-    (input.holding.status ?? 'ACTIVE').toUpperCase() === 'TOTAL_WITHDRAWAL';
-  const startingBalance = withdrawn ? 0 : balanceToCents(input.holding.balance);
+  const startingBalance = balanceToCents(sumHoldingBalances(input.holdings));
   const referenceDate =
     input.referenceDate ?? new Date().toISOString().slice(0, 10);
 

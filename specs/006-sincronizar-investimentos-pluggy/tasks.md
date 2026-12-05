@@ -196,25 +196,14 @@ Testes (vermelho) → implementação pura custom → hooks CUSTOM HTTP/UI → v
 
 ---
 
-## Fase 8 — Emenda 2026-12-05: uma conta por posição
+## Fase 8 — Emenda 2026-12-05: conta única por conexão, com rendimento
 
-> Substitui o modelo agregado das fases 2–5. Testes primeiro (vermelho), depois
-> implementação. Tarefas T001–T046 acima ficam como histórico do modelo agregado.
+> Volta ao modelo agregado (o PR #31 por posição foi substituído). Testes
+> primeiro (vermelho), depois implementação.
 
-### Testes (falhar primeiro)
-
-- [x] T047 [P] `packages/sync-server/src/custom/pluggyai-investments/synthetic-id.test.ts`: id `pluggy-inv:{investmentId}`, round-trip, rejeita id antigo vazio
-- [x] T048 [P] `packages/sync-server/src/custom/pluggyai-investments/build-position-accounts.test.ts`: uma entrada por posição elegível (nome do ativo, instituição do agregador, saldo com 2 casas, `type: 'INVESTMENT'`); exclui `TOTAL_WITHDRAWAL`; regressão do saldo que estourava `safeNumber`
-- [x] T049 [P] `packages/sync-server/src/custom/pluggyai-investments/build-investment-sync-response.test.ts`: saldo e movimentações de **uma** posição; posição `TOTAL_WITHDRAWAL` → saldo 0
-- [x] T050 [P] `packages/loot-core/src/custom/pluggyai-investment-account.test.ts`: cálculo do ajuste de valorização (delta; zero não cria; mesmo dia atualiza o mesmo lançamento)
-- [x] T051 Confirmar vermelho de T047–T050
-
-### Implementação
-
-- [x] T052 `synthetic-id.ts` + `build-position-accounts.ts` (substitui `build-aggregate-account.ts`) + `fetch-investments-for-item.ts` com instituição
-- [x] T053 `build-investment-sync-response.ts` e branch `/transactions` em `app-pluggyai.js`: busca a posição por id (`fetchInvestment`) e as movimentações dela
-- [x] T054 `packages/loot-core/src/custom/pluggyai-investment-account.ts`: ajuste de valorização; chamada em `packages/loot-core/src/server/accounts/sync.ts` (bloco `CUSTOM`, sync não inicial)
-- [x] T055 `useBuiltInBankSyncProviders.ts`: nome do ativo, instituição do agregador, saldo em centavos para a lista
-- [x] T056 Atualizar `data-model.md` e `contracts/pluggyai-investments.md` ao modelo por posição (nota de emenda); `quickstart.md` ao validar com o Meu Pluggy real
-- [ ] T057 [Pedro] Conferir no Meu Pluggy real: posições listadas, saldo igual ao do Meu Pluggy após 2 syncs, ajuste de valorização
-- [x] T058 `yarn typecheck && yarn lint && yarn test` verdes
+- [x] T047 [P] Testes: `build-aggregate-account.test.ts` (nome pelo titular, saldo com 2 casas — regressão do `safeNumber`), `build-investment-sync-response.test.ts` (saldo agregado + movimentações de todas as posições), `map-investment-transactions.test.ts` (sinais por tipo), `fetch-*.test.ts` (paginação, falha explícita), `loot-core/src/custom/pluggyai-investment-account.test.ts` (ajuste de valorização)
+- [x] T048 Confirmar vermelho de T047
+- [x] T049 Implementar o módulo custom e o ajuste de valorização; ligar em `app-pluggyai.js` e `sync.ts` (blocos `CUSTOM`)
+- [x] T050 Cliente: nome e saldo em centavos na lista (`useBuiltInBankSyncProviders.ts`)
+- [ ] T051 [Pedro] Conferir no Meu Pluggy real: uma conta por conexão, saldo igual, ajuste após 2 syncs, sinais das movimentações
+- [x] T052 `yarn typecheck && yarn lint && yarn test` verdes

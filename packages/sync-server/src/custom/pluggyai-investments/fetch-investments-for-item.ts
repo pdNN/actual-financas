@@ -49,6 +49,8 @@ export async function fetchInvestmentsForItem(
 type RawHolding = Omit<PluggyInvestmentHolding, 'institutionName'> & {
   institution?: { name?: string | null } | null;
   institutionName?: string;
+  owner?: string | null;
+  ownerName?: string;
 };
 
 export function normalizeHolding(
@@ -71,6 +73,7 @@ export function normalizeHolding(
     currencyCode: raw.currencyCode ?? 'BRL',
     institutionName:
       raw.institutionName ?? (raw.institution?.name?.trim() || undefined),
+    ownerName: raw.ownerName ?? (raw.owner?.trim() || undefined),
   };
 }
 

@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 
-// >>> CUSTOM: actual-financas — investment position off-budget helper
+// >>> CUSTOM: actual-financas — investment aggregate off-budget helper
 import { resolvePluggyLinkOffBudget } from '#custom/pluggyai-investment-account';
 // <<< CUSTOM
 import { captureException } from '#platform/exceptions';
@@ -334,7 +334,7 @@ async function linkPluggyAiAccount({
   let id;
   const fileId = getPrefs()?.cloudFileId;
 
-  // >>> CUSTOM: actual-financas — force off-budget for investment positions
+  // >>> CUSTOM: actual-financas — force off-budget for investment aggregates
   offBudget = resolvePluggyLinkOffBudget(externalAccount.account_id, offBudget);
   // <<< CUSTOM
 
@@ -366,7 +366,7 @@ async function linkPluggyAiAccount({
       account_id: externalAccount.account_id,
       bank: bank.id,
       account_sync_source: 'pluggyai',
-      // >>> CUSTOM: actual-financas — keep investment positions off-budget on upgrade
+      // >>> CUSTOM: actual-financas — keep investment aggregates off-budget on upgrade
       offbudget: offBudget ? 1 : accRow.offbudget,
       // <<< CUSTOM
     });

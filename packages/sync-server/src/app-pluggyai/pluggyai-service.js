@@ -151,11 +151,6 @@ export const pluggyaiService = {
     });
   },
 
-  getInvestmentById: async (investmentId, fileId) => {
-    const client = getPluggyClient(fileId);
-    return client.fetchInvestment(investmentId);
-  },
-
   getAllInvestmentTransactions: async (investmentId, fileId) => {
     const client = getPluggyClient(fileId);
     return client.fetchAllInvestmentTransactions(investmentId);

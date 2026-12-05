@@ -58,4 +58,29 @@ describe('fetchInvestmentsForItem', () => {
 
     expect(holdings.map(h => h.id)).toEqual(['a']);
   });
+
+  it('keeps the institution and owner the aggregator reports', async () => {
+    const [holding] = await fetchInvestmentsForItem(
+      {
+        fetchInvestments: async () => ({
+          results: [
+            {
+              ...holding_('a', 10),
+              owner: ' Pedro ',
+              institution: { name: 'XP INVESTIMENTOS' },
+            },
+          ],
+          totalPages: 1,
+        }),
+      },
+      'item-1',
+    );
+
+    expect(holding.institutionName).toBe('XP INVESTIMENTOS');
+    expect(holding.ownerName).toBe('Pedro');
+  });
 });
+
+function holding_(id: string, balance: number) {
+  return { id, name: `Holding ${id}`, balance, status: 'ACTIVE' };
+}
