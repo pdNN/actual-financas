@@ -114,22 +114,9 @@ Como Pedro, quero desfazer uma aplicação do livro e espelhar regras simples do
 
 ---
 
-### História 6 — Lacunas pontuais que o livro não cobre sozinho (Prioridade: P2)
+### História 6 — Lacunas pontuais (adiada — entrega seguinte)
 
-Como Pedro, quero as operações que ainda faltam no dia a dia da arrumação: vincular transferência entre dois lançamentos já importados, acrescentar nota/tags sem reenviar o texto inteiro, garantir estrutura de grupos/categorias de uma vez, aplicar regras a um período passado (com simular), paginar listagens grandes e detectar possíveis duplicados.
-
-**Por que essa prioridade**: cada item reduziu atrito na sessão real; vários podem ser absorvidos pelo livro (estrutura, tags, aplicar regras). Ficam P2 para não atrasar o MVP do livro, [NECESSITA ESCLARECIMENTO: as lacunas 2.1–2.6 entram na **mesma entrega** que o livro (mesmo PR/épico 013) ou numa entrega seguinte só de lacunas, depois do livro estável?].
-
-**Teste independente**: para cada capacidade incluída no escopo fechado, um cenário isolado na base de teste (pares de transferência, nota com append, estrutura idempotente, período com regra, página 2 de listagem, par duplicado sintético).
-
-**Cenários de aceitação** (quando a lacuna estiver no escopo fechado):
-
-1. **Dado** dois lançamentos já importados nas pontas de uma transferência, **Quando** vinculo saída e entrada, **Então** ficam como transferência nativa **sem** criar espelho novo nem duplicar valor; e o caminho antigo (marcar com conta destino criando espelho) continua para o caso em que o outro lado não existe.
-2. **Dado** uma nota existente (possivelmente com trechos mascarados na leitura), **Quando** peço append de texto ou add/remove de tags, **Então** o texto original no servidor não é perdido e as tags pedidas entram/saem.
-3. **Dado** uma árvore desejada de grupos e categorias, **Quando** peço garantir estrutura, **Então** cria o que falta e reutiliza o que já existe, numa única operação idempotente.
-4. **Dado** regras já cadastradas, **Quando** peço aplicar a um período com `simular=true`, **Então** vejo o efeito sem gravar; com `simular=false`, grava só o que a simulação mostrou.
-5. **Dado** listagens grandes (`sem_categoria`, `transacoes`), **Quando** peço com cursor, limite e campos reduzidos, **Então** recebo páginas consumíveis sem estourar o limite de resposta.
-6. **Dado** dois lançamentos na mesma conta, mesma data e mesmo valor com descrições parecidas de pagamento, **Quando** peço detectar duplicadas, **Então** recebo o par e uma sugestão, **somente leitura**.
+As lacunas 2.1–2.6 do handoff (vincular transferência, append de nota/tags, `garantir_estrutura` em lote, aplicar regras ao passado, paginação, detectar duplicadas) **não entram nesta entrega**. Decisão do Pedro em 2026-12-05 (ver *Clarificações*): ficam para uma entrega seguinte, depois do livro estável. O livro desta feature pode, por si, cobrir tags e aplicação em massa no fluxo simular/aplicar; as ferramentas pontuais listadas no handoff §2 ficam fora do 013.
 
 ---
 
@@ -165,8 +152,8 @@ Como Pedro, quero as operações que ainda faltam no dia a dia da arrumação: v
 - **RF-014**: Sistema DEVE poder sincronizar regras simples do livro para as regras nativas do Actual (camada determinística).
 - **RF-015**: Sistema DEVE implementar a lógica de parcelas `NN/MM` descrita na História 4 quando a regra do livro a solicitar.
 - **RF-016**: Sistema NÃO DEVE gravar em fixture de repositório nem em log regras ou textos que identifiquem pessoas do orçamento real; fixtures usam nomes sintéticos.
-- **RF-017**: Sistema DEVE informar risco e efeito em toda ferramenta de escrita do livro e das lacunas (princípio III), sem impor confirmação fora da conversa.
-- **RF-018**: Lacunas da História 6 (vincular transferência, append de nota/tags, garantir estrutura, aplicar regras ao passado, paginação, detectar duplicadas) DEVEM ser priorizadas P2; o livro PODE absorver estrutura, tags e aplicação de regras quando isso reduzir superfície — o fechamento do pacote depende do esclarecimento de escopo acima.
+- **RF-017**: Sistema DEVE informar risco e efeito em toda ferramenta de escrita do livro (princípio III), sem impor confirmação fora da conversa.
+- **RF-018**: Sistema NÃO DEVE, nesta entrega (013), implementar as lacunas 2.1–2.6 do handoff como ferramentas pontuais novas; elas ficam para entrega seguinte (Clarificações 2026-12-05).
 
 ### Entidades-Chave
 
@@ -211,6 +198,7 @@ Regras de estabelecimento no seed usam nomes fictícios (`Padaria Centro`, `Merc
 - UI gráfica do livro (o canal é o assistente / ferramentas MCP).
 - Publicar no repositório o livro real do casal ou regras com nomes de pessoas.
 - Enriquecimento por CSV de marketplace — pendente do esclarecimento; por padrão tratado como evolução, não MVP.
+- Lacunas 2.1–2.6 do handoff (entrega seguinte): `vincular_transferencia` / `marcar_transferencia`, `nota_append` / tags add-remove, `garantir_estrutura` em lote, `aplicar_regras` ao passado, paginação com cursor/campos, `detectar_duplicadas`.
 
 ---
 
@@ -218,11 +206,19 @@ Regras de estabelecimento no seed usam nomes fictícios (`Padaria Centro`, `Merc
 
 - Bugs 1.1–1.7 do handoff são **bloqueadores** do livro e entram no MVP (Histórias 1–3) antes ou junto da primeira entrega utilizável do livro.
 - Semântica preferida para lote grande: **tudo-ou-nada com divisão interna**; rejeitar com limite só se tudo-ou-nada for inviável no plano (decisão de `/speckit.plan`).
-- Retry/backoff na camada que fala com o Actual é padrão aceitável; criação em lote (garantir estrutura) é o caminho preferido para evitar rajadas.
+- Retry/backoff na camada que fala com o Actual é padrão aceitável; modo **garantir** em criar grupo (bug 1.6) permanece nesta entrega — distinto de `garantir_estrutura` em lote (lacuna 2.3, adiada).
 - O livro vive **por orçamento no servidor** (local e remoto MCP), não no cliente do Claude.
 - Fase 2 de CSV de marketplace fica fora do MVP até o esclarecimento; a spec só reserva o gancho narrativo.
 - Autenticação, auditoria sem PII, risco informado e backup diário seguem 010 + constituição (III, VIII).
 - Numeração 013: handoff salvo em `docs/` do projeto Cursor como `013-handoff-livro-categorizacao.md`.
+
+---
+
+## Clarificações
+
+### Sessão 2026-12-05
+
+- P: As lacunas 2.1–2.6 entram na mesma entrega que o livro (013) ou numa entrega seguinte? → R: **Entrega seguinte**, depois do livro estável. Não nesta entrega do livro.
 
 ---
 
