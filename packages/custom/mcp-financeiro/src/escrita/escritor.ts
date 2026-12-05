@@ -186,10 +186,44 @@ export type Consultas = {
   temTransacoes(tipo: 'categoria' | 'conta', id: string): Promise<boolean>;
 };
 
+/** Configuração do lote / retry (spec 013). `retryBaseMs` é mutável nos testes. */
+export const loteConfig = {
+  tamanhoPedaco: 100,
+  retryTentativas: 3,
+  retryBaseMs: 200,
+};
+
+function isLimiteDeTaxa(erro: unknown): boolean {
+  const msg = erro instanceof Error ? erro.message : String(erro);
+  return /429|too many requests|rate.?limit/i.test(msg);
+}
+
+async function esperar(ms: number): Promise<void> {
+  if (ms <= 0) return;
+  await new Promise<void>(resolve => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function comRetry<T>(fn: () => Promise<T>): Promise<T> {
+  for (let t = 0; t < loteConfig.retryTentativas; t++) {
+    try {
+      return await fn();
+    } catch (erro) {
+      if (!isLimiteDeTaxa(erro) || t === loteConfig.retryTentativas - 1) {
+        throw erro;
+      }
+      await esperar(loteConfig.retryBaseMs * 2 ** t);
+    }
+  }
+  // retryTentativas é sempre >= 1; o laço acima sempre retorna ou lança.
+  throw new Error('comRetry: sem tentativas');
+}
+
 /** Erros do Actual são de terceiros: a mensagem interna não vai ao usuário. */
 async function protegido<T>(o: string, fn: () => Promise<T>): Promise<T> {
   try {
-    return await fn();
+    return await comRetry(fn);
   } catch (erro) {
     if (erro instanceof InputError) {
       throw erro;
@@ -247,10 +281,35 @@ export function criarEscritorActual(
     },
 
     async categorizar(itens) {
-      for (const item of itens) {
-        await protegido('a categoria', () =>
-          api.updateTransaction(item.id, { category: item.categoriaId }),
-        );
+      if (itens.length === 0) return;
+      const anteriores = await consultas.buscarTransacoes(itens.map(i => i.id));
+      const previa = new Map(anteriores.map(t => [t.id, t.category] as const));
+      const aplicados: { id: string; category: string | null }[] = [];
+      try {
+        const pedaco = loteConfig.tamanhoPedaco;
+        for (let i = 0; i < itens.length; i += pedaco) {
+          const fatia = itens.slice(i, i + pedaco);
+          for (const item of fatia) {
+            await protegido('a categoria', () =>
+              api.updateTransaction(item.id, { category: item.categoriaId }),
+            );
+            aplicados.push({
+              id: item.id,
+              category: previa.get(item.id) ?? null,
+            });
+          }
+        }
+      } catch (erro) {
+        for (let i = aplicados.length - 1; i >= 0; i--) {
+          const a = aplicados[i];
+          if (a === undefined) continue;
+          try {
+            await api.updateTransaction(a.id, { category: a.category });
+          } catch {
+            // Melhor esforço: o erro original segue para o caller.
+          }
+        }
+        throw erro;
       }
     },
     async lancar(a) {

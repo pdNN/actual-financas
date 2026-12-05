@@ -305,7 +305,7 @@ export function registrarFerramentasEscrita(
     risco: 'baixo',
     irreversivel: false,
     resumo:
-      'Define a categoria de uma ou mais transações (lote). O risco sobe para médio se sobrescrever categoria existente ou o lote passar de 10 linhas, e para alto acima de 50. Lote é tudo-ou-nada.',
+      'Define a categoria de uma ou mais transações (lote, até 500). Internamente aplica em pedaços com rollback (tudo-ou-nada). O risco sobe para médio se sobrescrever categoria existente ou o lote passar de 10 linhas, e para alto acima de 50.',
     shape: {
       itens: z
         .array(
